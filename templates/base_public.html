@@ -1,0 +1,678 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        KLINXIE | {% block title %}{% endblock %}
+    </title>
+
+
+    <!-- =====================================================
+         FAVICON
+    ====================================================== -->
+
+    <link rel="icon"
+          type="image/png"
+          href="{% static 'admin/images/KLINXIE-logo.png' %}">
+
+
+    <!-- =====================================================
+         LANDING PAGE LOCAL ASSETS
+    ====================================================== -->
+
+    <link rel="stylesheet"
+          href="{% static 'sc/css/landing-fontawesome.css' %}">
+
+    <link rel="stylesheet"
+          href="{% static 'sc/css/landing-bootstrap.css' %}">
+
+    <link rel="stylesheet"
+          href="{% static 'sc/css/landing-style.css' %}">
+
+    <link rel="stylesheet"
+          href="{% static 'sc/css/shoe_laundry_landing.css' %}">
+
+
+    <!-- =====================================================
+         PUBLIC PAGE COMMON CSS
+    ====================================================== -->
+
+    <link rel="stylesheet"
+          href="{% static 'sc/css/public_base.css' %}?v=20261003">
+
+<!-- =====================================================
+     PAGE SPECIFIC CSS
+====================================================== -->
+
+<style>
+    {% block extra_styles %}
+    {% endblock %}
+</style>
+
+</head>
+
+
+<body>
+
+
+<!-- =========================================================
+     KLINXIE TOP BAR
+     SAME STYLE AS LANDING PAGE
+========================================================= -->
+
+<div class="sl-topbar">
+
+    <div class="sl-container sl-topbar-inner">
+
+
+        <!-- LEFT -->
+
+        <div class="sl-topbar-left">
+
+            <span>
+                <i class="fa-solid fa-clock"></i>
+                Mon - Sat: 9:00 AM - 8:00 PM
+            </span>
+
+            <span>
+                <i class="fa-solid fa-shield-check"></i>
+                Professional Shoe Care
+            </span>
+
+        </div>
+
+
+        <!-- RIGHT -->
+
+        <div class="sl-social">
+
+            <span>
+                Follow Us
+            </span>
+
+            <a href="#"
+               aria-label="Facebook">
+
+                <i class="fa-brands fa-facebook-f"></i>
+
+            </a>
+
+            <a href="#"
+               aria-label="Instagram">
+
+                <i class="fa-brands fa-instagram"></i>
+
+            </a>
+
+            <a href="#"
+               aria-label="WhatsApp">
+
+                <i class="fa-brands fa-whatsapp"></i>
+
+            </a>
+
+        </div>
+
+
+    </div>
+
+</div>
+
+
+
+<!-- =========================================================
+     KLINXIE MAIN NAVBAR
+     SAME STRUCTURE AS LANDING PAGE
+========================================================= -->
+
+<header class="sl-header">
+
+
+    <div class="sl-container sl-nav">
+
+
+        <!-- =================================================
+             LOGO
+        ================================================== -->
+
+        <a href="{% url 'index' %}"
+           class="sl-logo">
+
+            <img
+                src="{% static 'admin/images/KLINXIE-logo.png' %}"
+                alt="KLINXIE Shoe Laundry"
+            >
+
+        </a>
+
+
+
+        <!-- =================================================
+             DESKTOP NAVIGATION
+        ================================================== -->
+
+        <nav class="sl-nav-links"
+             aria-label="Main navigation">
+
+
+            <!-- HOME -->
+
+            <a href="{% url 'index' %}"
+               {% block nav_home %}{% endblock %}>
+
+                Home
+
+            </a>
+
+
+            <!-- ABOUT -->
+
+            <a href="{% url 'about_us' %}"
+               {% block nav_about %}{% endblock %}>
+
+                About Us
+
+            </a>
+
+
+            <!-- SUPPORT -->
+
+            <a href="{% url 'support' %}"
+               {% block nav_support %}{% endblock %}>
+
+                Support
+
+            </a>
+
+
+            <!-- CONTACT -->
+
+            <a href="{% url 'contact_us' %}"
+               {% block nav_contact %}{% endblock %}>
+
+                Contact Us
+
+            </a>
+
+
+        </nav>
+
+
+
+        <!-- =================================================
+             TRACK ORDER
+        ================================================== -->
+
+        <a href="{% url 'index' %}#track-order"
+           class="sl-track-btn">
+
+            <span>
+                TRACK ORDER
+            </span>
+
+            <i class="fa-solid fa-arrow-right"></i>
+
+        </a>
+
+
+
+        <!-- =================================================
+             MOBILE MENU BUTTON
+        ================================================== -->
+
+        <button
+            class="sl-menu-btn"
+            id="slMenuBtn"
+            type="button"
+            aria-label="Open menu"
+            aria-expanded="false"
+        >
+
+            <i class="fa-solid fa-bars"></i>
+
+        </button>
+
+
+    </div>
+
+
+
+    <!-- =====================================================
+         MOBILE MENU
+    ====================================================== -->
+
+    <div class="sl-mobile-menu"
+         id="slMobileMenu">
+
+
+        <!-- HOME -->
+
+        <a href="{% url 'index' %}"
+           {% block mob_home %}{% endblock %}>
+
+            Home
+
+        </a>
+
+
+        <!-- ABOUT -->
+
+        <a href="{% url 'about_us' %}"
+           {% block mob_about %}{% endblock %}>
+
+            About Us
+
+        </a>
+
+
+        <!-- SUPPORT -->
+
+        <a href="{% url 'support' %}"
+           {% block mob_support %}{% endblock %}>
+
+            Support
+
+        </a>
+
+
+        <!-- CONTACT -->
+
+        <a href="{% url 'contact_us' %}"
+           {% block mob_contact %}{% endblock %}>
+
+            Contact Us
+
+        </a>
+
+
+        <!-- TRACK ORDER -->
+
+        <a href="{% url 'index' %}#track-order"
+           class="mobile-track">
+
+            Track Order
+
+        </a>
+
+
+    </div>
+
+
+</header>
+
+
+
+<!-- =========================================================
+     PAGE CONTENT
+========================================================= -->
+
+<main class="public-page-main">
+
+    {% block content %}
+
+    {% endblock %}
+
+</main>
+
+
+
+<!-- =========================================================
+     KLINXIE FOOTER
+========================================================= -->
+
+<footer class="sl-footer">
+
+
+    <div class="sl-container">
+
+
+        <div class="sl-footer-grid">
+
+
+            <!-- =================================================
+                 BRAND
+            ================================================== -->
+
+            <div>
+
+                <a href="{% url 'index' %}"
+                   class="sl-footer-brand">
+
+                    <img
+                        src="{% static 'admin/images/KLINXIE-logo.png' %}"
+                        alt="KLINXIE Shoe Laundry"
+                        class="sl-footer-logo"
+                    >
+
+                </a>
+
+
+                <p>
+
+                    Professional shoe laundry and care services
+                    designed to keep your favourite footwear fresh,
+                    clean and ready.
+
+                </p>
+
+
+                <div class="sl-footer-social">
+
+                    <a href="#"
+                       aria-label="Facebook">
+
+                        <i class="fa-brands fa-facebook-f"></i>
+
+                    </a>
+
+                    <a href="#"
+                       aria-label="Instagram">
+
+                        <i class="fa-brands fa-instagram"></i>
+
+                    </a>
+
+                    <a href="#"
+                       aria-label="WhatsApp">
+
+                        <i class="fa-brands fa-whatsapp"></i>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 QUICK LINKS
+            ================================================== -->
+
+            <div>
+
+                <h3>
+                    Quick Links
+                </h3>
+
+
+                <a href="{% url 'index' %}">
+                    Home
+                </a>
+
+
+                <a href="{% url 'about_us' %}">
+                    About Us
+                </a>
+
+
+                <a href="{% url 'support' %}">
+                    Support
+                </a>
+
+
+                <a href="{% url 'contact_us' %}">
+                    Contact Us
+                </a>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 INFORMATION
+            ================================================== -->
+
+            <div>
+
+                <h3>
+                    Information
+                </h3>
+
+
+                <a href="{% url 'terms_and_conditions' %}">
+                    Terms &amp; Conditions
+                </a>
+
+
+                <a href="{% url 'privacy_policy' %}">
+                    Privacy Policy
+                </a>
+
+
+                <a href="{% url 'shipping_policy' %}">
+                    Shipping Policy
+                </a>
+
+
+                <a href="{% url 'return_refund_policy' %}">
+                    Return &amp; Refund
+                </a>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 SUPPORT
+            ================================================== -->
+
+            <div>
+
+                <h3>
+                    Support
+                </h3>
+
+
+                <p>
+
+                    <i class="fa-solid fa-phone"></i>
+
+                    Customer Support
+
+                </p>
+
+
+                <p>
+
+                    <i class="fa-solid fa-envelope"></i>
+
+                    Shoe Laundry Assistance
+
+                </p>
+
+
+                <p>
+
+                    <i class="fa-solid fa-clock"></i>
+
+                    Mon - Sat: 9 AM - 8 PM
+
+                </p>
+
+            </div>
+
+
+        </div>
+
+
+
+        <!-- =====================================================
+             COPYRIGHT
+        ====================================================== -->
+
+        <div class="sl-copyright">
+
+
+            <span>
+
+                © 2026 KLINXIE Shoe Laundry.
+                All rights reserved.
+
+            </span>
+
+
+            <span>
+
+                Fresh Shoes. Every Time.
+
+            </span>
+
+
+        </div>
+
+
+    </div>
+
+
+</footer>
+
+
+
+<!-- =========================================================
+     MOBILE MENU JAVASCRIPT
+========================================================= -->
+
+<script>
+
+(function () {
+
+
+    const menuBtn =
+        document.getElementById("slMenuBtn");
+
+    const mobileMenu =
+        document.getElementById("slMobileMenu");
+
+
+    if (!menuBtn || !mobileMenu) {
+        return;
+    }
+
+
+    /* =====================================================
+       OPEN / CLOSE MENU
+    ====================================================== */
+
+    menuBtn.addEventListener(
+        "click",
+        function () {
+
+            const isOpen =
+                mobileMenu.classList.toggle("open");
+
+
+            menuBtn.setAttribute(
+                "aria-expanded",
+                isOpen ? "true" : "false"
+            );
+
+
+            const icon =
+                menuBtn.querySelector("i");
+
+
+            if (icon) {
+
+                icon.className =
+                    isOpen
+                        ? "fa-solid fa-xmark"
+                        : "fa-solid fa-bars";
+
+            }
+
+        }
+    );
+
+
+    /* =====================================================
+       CLOSE AFTER LINK CLICK
+    ====================================================== */
+
+    mobileMenu
+        .querySelectorAll("a")
+        .forEach(function (link) {
+
+            link.addEventListener(
+                "click",
+                function () {
+
+                    mobileMenu.classList.remove("open");
+
+                    menuBtn.setAttribute(
+                        "aria-expanded",
+                        "false"
+                    );
+
+
+                    const icon =
+                        menuBtn.querySelector("i");
+
+
+                    if (icon) {
+
+                        icon.className =
+                            "fa-solid fa-bars";
+
+                    }
+
+                }
+            );
+
+        });
+
+
+    /* =====================================================
+       ESCAPE KEY
+    ====================================================== */
+
+    document.addEventListener(
+        "keydown",
+        function (event) {
+
+            if (event.key === "Escape") {
+
+                mobileMenu.classList.remove("open");
+
+                menuBtn.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+
+                const icon =
+                    menuBtn.querySelector("i");
+
+
+                if (icon) {
+
+                    icon.className =
+                        "fa-solid fa-bars";
+
+                }
+
+            }
+
+        }
+    );
+
+
+})();
+
+</script>
+
+
+{% block extra_scripts %}{% endblock %}
+
+
+</body>
+
+</html>

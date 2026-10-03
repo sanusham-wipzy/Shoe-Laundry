@@ -1,0 +1,1524 @@
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from django.http import JsonResponse, Http404
+from django.views.decorators.csrf import csrf_exempt
+from django.db.models import Sum
+from decimal import Decimal
+import json, hmac, hashlib
+from django.contrib.auth import authenticate, login, logout
+
+from app.models import *
+
+try:
+    import razorpay
+    from django.conf import settings
+    RAZORPAY_AVAILABLE = True
+except ImportError:
+    RAZORPAY_AVAILABLE = False
+
+
+
+
+
+
+
+
+
+
+    
+def admin_login(request):
+    saved_message = None
+
+    if request.method == 'POST':
+        u = request.POST.get('username', '').strip()
+        p = request.POST.get('password', '').strip()
+
+        user = authenticate(request, username=u, password=p)
+
+        if user is not None and user.is_superuser:
+            login(request, user)
+            return redirect('admin_home')
+        else:
+            saved_message = True
+
+    return render(request, 'admin/admin_login.html', {'saved_message': saved_message})
+
+
+
+def admin_logout(request):
+    logout(request)
+    return redirect('admin_login')
+
+
+def qr_redirect(request):
+    barcode = request.GET.get('barcode', '').strip()
+
+    if not barcode:
+        raise Http404("No barcode provided.")
+
+    scanner = (
+        Scanner_db.objects
+        .select_related('current_order')
+        .filter(
+            Q(scanner_label=barcode) |
+            Q(scanner_code=barcode)
+        )
+        .first()
+    )
+
+    if scanner:
+        if scanner.current_order:
+            return redirect(
+                'order_detail',
+                order_id=scanner.current_order.order_id
+            )
+
+        return redirect(
+            'qr_customer_order',
+            scanner_label=scanner.scanner_label
+        )
+
+    cp = CollectionPoint_db.objects.filter(
+        collection_point_code=barcode,
+        is_active=True
+    ).first()
+
+    if cp:
+        return redirect(
+            'cp_qr_landing',
+            cp_code=cp.collection_point_code
+        )
+
+    raise Http404(
+        f"No handler for barcode '{barcode}'."
+    )
+
+
+def qr_customer_order(request, scanner_label):
+    # =========================================================
+    # FIND SCANNER
+    # =========================================================
+    scanner = (
+        Scanner_db.objects
+        .filter(scanner_label=scanner_label)
+        .first()
+    )
+
+    if not scanner:
+        scanner = (
+            Scanner_db.objects
+            .filter(scanner_code=scanner_label)
+            .first()
+        )
+
+    if not scanner:
+        raise Http404("Scanner not found.")
+
+    # Scanner already linked to an active order
+    if scanner.current_order:
+        return redirect(
+            'order_detail',
+            order_id=scanner.current_order.order_id
+        )
+
+    # =========================================================
+    # FORM DATA
+    # =========================================================
+    services = (
+        Service_db.objects
+        .filter(status=True)
+        .select_related('category')
+        .order_by(
+            'category__category_name',
+            'service_name'
+        )
+    )
+
+    categories = (
+        Category_db.objects
+        .filter(status='active')
+        .order_by('category_name')
+    )
+
+    service_centres = (
+        ServiceCentre_db.objects
+        .filter(
+            status='active',
+            is_active=True
+        )
+        .order_by('service_centre_name')
+    )
+
+    # =========================================================
+    # POST
+    # =========================================================
+    if request.method == 'POST':
+
+        # -----------------------------------------------------
+        # CUSTOMER
+        # -----------------------------------------------------
+        customer_name = request.POST.get(
+            'customer_name',
+            ''
+        ).strip()
+
+        phone = request.POST.get(
+            'phone',
+            ''
+        ).strip()
+
+        email = (
+            request.POST.get(
+                'email',
+                ''
+            ).strip()
+            or None
+        )
+
+        address = (
+            request.POST.get(
+                'address',
+                ''
+            ).strip()
+            or None
+        )
+
+        # -----------------------------------------------------
+        # SERVICE CENTRE
+        # -----------------------------------------------------
+        service_centre_id = request.POST.get(
+            'service_centre',
+            ''
+        ).strip()
+
+        # -----------------------------------------------------
+        # PRODUCT
+        # -----------------------------------------------------
+        product_type = request.POST.get(
+            'product_type',
+            ''
+        ).strip()
+
+        product_brand = (
+            request.POST.get(
+                'product_brand',
+                ''
+            ).strip()
+            or None
+        )
+
+        product_model = (
+            request.POST.get(
+                'product_model',
+                ''
+            ).strip()
+            or None
+        )
+
+        product_color = (
+            request.POST.get(
+                'product_color',
+                ''
+            ).strip()
+            or None
+        )
+
+        product_condition = (
+            request.POST.get(
+                'product_condition',
+                ''
+            ).strip()
+            or None
+        )
+
+        # -----------------------------------------------------
+        # SERVICES
+        # -----------------------------------------------------
+        service_ids = request.POST.getlist(
+            'service_id'
+        )
+
+        special_instructions = (
+            request.POST.get(
+                'special_instructions',
+                ''
+            ).strip()
+            or None
+        )
+
+        # -----------------------------------------------------
+        # DELIVERY
+        # -----------------------------------------------------
+        delivery_type = request.POST.get(
+            'delivery_type',
+            'store'
+        ).strip()
+
+        delivery_city = (
+            request.POST.get(
+                'delivery_city',
+                ''
+            ).strip()
+            or None
+        )
+
+        delivery_pincode = (
+            request.POST.get(
+                'delivery_pincode',
+                ''
+            ).strip()
+            or None
+        )
+
+        delivery_address = (
+            request.POST.get(
+                'delivery_address',
+                ''
+            ).strip()
+            or None
+        )
+
+        # -----------------------------------------------------
+        # DELIVERY CHARGE
+        # -----------------------------------------------------
+        try:
+            delivery_charge = Decimal(
+                request.POST.get(
+                    'delivery_charge',
+                    '0'
+                ) or '0'
+            ).quantize(
+                Decimal('0.01')
+            )
+        except (
+            InvalidOperation,
+            ValueError,
+            TypeError
+        ):
+            delivery_charge = Decimal('0.00')
+
+        # -----------------------------------------------------
+        # PAYMENT METHOD
+        # -----------------------------------------------------
+        payment_method = (
+            request.POST.get(
+                'payment_method',
+                ''
+            ).strip()
+            or request.POST.get(
+                'hid_payment_method',
+                ''
+            ).strip()
+            or 'online'
+        )
+
+        # Backward compatibility
+        payment_method = {
+            'upi': 'online',
+            'cash': 'cash_on_hand',
+        }.get(
+            payment_method,
+            payment_method
+        )
+
+        allowed_payment_methods = [
+            'online',
+            'cash_on_hand',
+            'cash_on_delivery',
+        ]
+
+        if payment_method not in allowed_payment_methods:
+            payment_method = 'online'
+
+        # -----------------------------------------------------
+        # ONLINE PAYMENT DATA
+        # -----------------------------------------------------
+        payment_done = (
+            request.POST.get(
+                'hid_payment_done',
+                '0'
+            ) == '1'
+        )
+
+        payment_type = request.POST.get(
+            'hid_payment_type',
+            'full'
+        ).strip()
+
+        advance_amount_raw = request.POST.get(
+            'hid_advance_amount',
+            '0'
+        ).strip()
+
+        razorpay_payment_id = request.POST.get(
+            'razorpay_payment_id',
+            ''
+        ).strip()
+
+        razorpay_order_id = request.POST.get(
+            'razorpay_order_id',
+            ''
+        ).strip()
+
+        razorpay_signature = request.POST.get(
+            'razorpay_signature',
+            ''
+        ).strip()
+
+        form_data = request.POST
+
+        # =====================================================
+        # VALIDATION
+        # =====================================================
+        errors = []
+
+        if not customer_name:
+            errors.append(
+                'Customer name is required.'
+            )
+
+        if not phone.isdigit() or len(phone) != 10:
+            errors.append(
+                'Enter a valid 10 digit phone number.'
+            )
+
+        if not service_centre_id:
+            errors.append(
+                'Please select a service centre.'
+            )
+
+        if not product_type:
+            errors.append(
+                'Please select a product type.'
+            )
+
+        if not service_ids:
+            errors.append(
+                'Please select at least one service.'
+            )
+
+        if delivery_type == 'home':
+
+            if not delivery_city:
+                errors.append(
+                    'City is required for home delivery.'
+                )
+
+            if not delivery_address:
+                errors.append(
+                    'Delivery address is required.'
+                )
+
+            if not delivery_pincode:
+                errors.append(
+                    'Pincode is required.'
+                )
+
+        # Online payment is required ONLY for online
+        if (
+            payment_method == 'online'
+            and not payment_done
+        ):
+            errors.append(
+                'Please complete the online payment before placing the order.'
+            )
+
+        # =====================================================
+        # ERROR CONTEXT
+        # =====================================================
+        context = {
+            'scanner': scanner,
+            'services': services,
+            'categories': categories,
+            'service_centres': service_centres,
+            'form_data': form_data,
+            'selected_service_ids': [
+                int(x)
+                for x in service_ids
+                if x.isdigit()
+            ],
+            'razorpay_key': settings.RAZORPAY_KEY_ID,
+        }
+
+        if errors:
+
+            for error in errors:
+                messages.error(
+                    request,
+                    error
+                )
+
+            return render(
+                request,
+                'qr_customer_order.html',
+                context
+            )
+
+        # =====================================================
+        # SERVICE CENTRE
+        # =====================================================
+        try:
+
+            service_centre = (
+                ServiceCentre_db.objects
+                .get(
+                    id=service_centre_id,
+                    status='active',
+                    is_active=True
+                )
+            )
+
+        except ServiceCentre_db.DoesNotExist:
+
+            messages.error(
+                request,
+                'Invalid service centre.'
+            )
+
+            return render(
+                request,
+                'qr_customer_order.html',
+                context
+            )
+
+        # =====================================================
+        # SERVICES
+        # =====================================================
+        selected_services = (
+            Service_db.objects
+            .filter(
+                id__in=service_ids,
+                status=True
+            )
+            .select_related('category')
+        )
+
+        if not selected_services.exists():
+
+            messages.error(
+                request,
+                'Invalid service selection.'
+            )
+
+            return render(
+                request,
+                'qr_customer_order.html',
+                context
+            )
+
+        # =====================================================
+        # STORE
+        #
+        # Selected Service Centre -> Active Store
+        # Collection / QR Order will first belong to Store.
+        # =====================================================
+        store = (
+            Store_db.objects
+            .filter(
+                service_centre=service_centre,
+                is_active=True,
+                status='active'
+            )
+            .first()
+        )
+
+        if not store:
+
+            messages.error(
+                request,
+                'No active store is available for the selected service centre.'
+            )
+
+            return render(
+                request,
+                'qr_customer_order.html',
+                context
+            )
+
+        # =====================================================
+        # CUSTOMER
+        # =====================================================
+        customer = (
+            Customer_db.objects
+            .filter(
+                phone=phone,
+                store=store
+            )
+            .first()
+        )
+
+        if customer:
+
+            customer.customer_name = customer_name
+
+            if email:
+                customer.email = email
+
+            if address:
+                customer.address = address
+
+            customer.save()
+
+        else:
+
+            customer = Customer_db.objects.create(
+                store=store,
+                customer_name=customer_name,
+                phone=phone,
+                email=email,
+                address=address
+            )
+
+        # =====================================================
+        # TOTAL CALCULATION
+        # =====================================================
+        services_subtotal = sum(
+            (
+                Decimal(
+                    str(service.service_price)
+                )
+                for service in selected_services
+            ),
+            Decimal('0.00')
+        )
+
+        base_total = (
+            services_subtotal
+            + delivery_charge
+        ).quantize(
+            Decimal('0.01')
+        )
+
+        # =====================================================
+        # RAZORPAY FEE
+        #
+        # ONLY ONLINE PAYMENT
+        # =====================================================
+        if payment_method == 'online':
+
+            razorpay_fee = (
+                base_total
+                * Decimal(
+                    str(
+                        getattr(
+                            settings,
+                            'RAZORPAY_FEE_RATE',
+                            Decimal('0.02')
+                        )
+                    )
+                )
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+            razorpay_gst = (
+                razorpay_fee
+                * Decimal(
+                    str(
+                        getattr(
+                            settings,
+                            'RAZORPAY_GST_RATE',
+                            Decimal('0.18')
+                        )
+                    )
+                )
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+            grand_total = (
+                base_total
+                + razorpay_fee
+                + razorpay_gst
+            ).quantize(
+                Decimal('0.01')
+            )
+
+        else:
+
+            # No gateway fee for cash
+            razorpay_fee = Decimal('0.00')
+            razorpay_gst = Decimal('0.00')
+
+            grand_total = base_total
+
+        # =====================================================
+        # PAID NOW
+        # =====================================================
+        if payment_method == 'online':
+
+            try:
+
+                paid_now = Decimal(
+                    advance_amount_raw or '0'
+                ).quantize(
+                    Decimal('0.01'),
+                    rounding=ROUND_HALF_UP
+                )
+
+            except (
+                InvalidOperation,
+                ValueError,
+                TypeError
+            ):
+
+                paid_now = Decimal('0.00')
+
+            paid_now = max(
+                Decimal('0.00'),
+                min(
+                    paid_now,
+                    grand_total
+                )
+            )
+
+        else:
+
+            # Cash is NOT paid at order creation
+            paid_now = Decimal('0.00')
+
+        # =====================================================
+        # ONLINE ADVANCE VALIDATION
+        # =====================================================
+        if (
+            payment_method == 'online'
+            and payment_type == 'advance'
+        ):
+
+            minimum_advance = (
+                grand_total
+                * Decimal('0.50')
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+            if paid_now < minimum_advance:
+
+                messages.error(
+                    request,
+                    f'Advance payment must be at least '
+                    f'₹{minimum_advance} '
+                    f'(50% of ₹{grand_total}).'
+                )
+
+                return render(
+                    request,
+                    'qr_customer_order.html',
+                    context
+                )
+
+        # Full online payment
+        if (
+            payment_method == 'online'
+            and payment_type == 'full'
+        ):
+
+            if paid_now != grand_total:
+
+                messages.error(
+                    request,
+                    'Full payment amount does not match the order total.'
+                )
+
+                return render(
+                    request,
+                    'qr_customer_order.html',
+                    context
+                )
+
+        # =====================================================
+        # VERIFY RAZORPAY
+        #
+        # ONLY ONLINE
+        # =====================================================
+        if payment_method == 'online':
+
+            if not verify_razorpay_sig(
+                razorpay_order_id,
+                razorpay_payment_id,
+                razorpay_signature
+            ):
+
+                messages.error(
+                    request,
+                    'Payment verification failed. Please try again.'
+                )
+
+                return render(
+                    request,
+                    'qr_customer_order.html',
+                    context
+                )
+
+        # =====================================================
+        # PAYMENT STATUS
+        # =====================================================
+        if payment_method == 'online':
+
+            if paid_now >= grand_total:
+                payment_status = 'Paid'
+
+            elif paid_now > Decimal('0.00'):
+                payment_status = 'Advance'
+
+            else:
+                payment_status = 'Pending'
+
+        else:
+
+            # Cash/COD is pending until actual collection
+            payment_status = 'Pending'
+
+        # =====================================================
+        # CREATE ORDER
+        # =====================================================
+        order = ServiceOrder_db.objects.create(
+
+            store=store,
+
+            customer=customer,
+
+            # QR customer order belongs to store
+            order_type='store',
+
+            # No collection point for direct scanner order
+            collection_point=None,
+
+            product_type=product_type,
+
+            product_brand=product_brand,
+
+            product_model=product_model,
+
+            product_color=product_color,
+
+            product_condition=product_condition,
+
+            service=selected_services.first(),
+
+            special_instructions=special_instructions,
+
+            notes=(
+                f'Services: ₹{services_subtotal} | '
+                f'Delivery: ₹{delivery_charge} | '
+                f'Gateway Fee: ₹{razorpay_fee} | '
+                f'GST on Gateway Fee: ₹{razorpay_gst} | '
+                f'Payment Method: {payment_method} | '
+                f'Service Centre: '
+                f'{service_centre.service_centre_name}'
+            ),
+
+            total_amount=grand_total,
+
+            advance_amount=paid_now,
+
+            pickup_date=None,
+
+            delivery_date=None,
+
+            order_status='Pending',
+
+            payment_status=payment_status,
+
+            delivery_type=delivery_type,
+
+            delivery_city=delivery_city,
+
+            delivery_pincode=delivery_pincode,
+
+            delivery_address=delivery_address,
+
+            delivery_charge=delivery_charge,
+
+            gateway_fee=razorpay_fee,
+
+            gateway_gst=razorpay_gst,
+
+            scanner_label_used=scanner.scanner_label,
+
+            scanner_code_used=scanner.scanner_code,
+
+            scanner=scanner,
+        )
+
+        # =====================================================
+        # ORDER ITEMS
+        # =====================================================
+        for service in selected_services:
+
+            ServiceOrderItem_db.objects.create(
+                order=order,
+                service=service,
+                price=service.service_price,
+                quantity=1
+            )
+
+        # =====================================================
+        # SCANNER LINK
+        # =====================================================
+        scanner.current_order = order
+        scanner.status = 'in_use'
+
+        scanner.save(
+            update_fields=[
+                'current_order',
+                'status',
+                'updated_at'
+            ]
+        )
+
+        # =====================================================
+        # PAYMENT TRANSACTION
+        #
+        # ONLINE:
+        #   Create UPI transaction.
+        #
+        # CASH:
+        #   DO NOT create transaction now.
+        #   Store creates transaction when cash is actually received.
+        # =====================================================
+        if payment_method == 'online':
+
+            PaymentTransaction_db.objects.create(
+
+                order=order,
+
+                transaction_no=1,
+
+                payment_type=(
+                    'full'
+                    if paid_now >= grand_total
+                    else 'advance'
+                ),
+
+                payment_method='upi',
+
+                amount=paid_now,
+
+                razorpay_payment_id=(
+                    razorpay_payment_id
+                    or None
+                ),
+
+                razorpay_order_id=(
+                    razorpay_order_id
+                    or None
+                ),
+
+                paid_by=customer_name
+            )
+
+        # =====================================================
+        # MEDIA
+        # =====================================================
+        for file in request.FILES.getlist('photos'):
+
+            ServiceOrderMedia_db.objects.create(
+                order=order,
+                file=file,
+                media_type='photo'
+            )
+
+        for file in request.FILES.getlist('videos'):
+
+            ServiceOrderMedia_db.objects.create(
+                order=order,
+                file=file,
+                media_type='video'
+            )
+
+        # =====================================================
+        # STATUS LOG
+        # =====================================================
+        service_names = ', '.join(
+            service.get_service_name_display()
+            for service in selected_services
+        )
+
+        if payment_method == 'online':
+
+            payment_note = (
+                f'Payment: Online / UPI. '
+                f'Paid: ₹{paid_now}.'
+            )
+
+        elif payment_method == 'cash_on_hand':
+
+            payment_note = (
+                f'Payment: Cash on Hand. '
+                f'Pending: ₹{grand_total}. '
+                f'Cash collection is pending at '
+                f'Store: {store}. '
+                f'Order flow: Store → Service Centre.'
+            )
+
+        else:
+
+            payment_note = (
+                f'Payment: Cash on Delivery. '
+                f'Pending: ₹{grand_total}.'
+            )
+
+        OrderStatusLog_db.objects.create(
+
+            order=order,
+
+            order_status='Pending',
+
+            payment_status=payment_status,
+
+            note=(
+                f'Order created through scanner QR. '
+                f'Services: {service_names}. '
+                f'{payment_note}'
+            ),
+
+            updated_by='Customer QR'
+        )
+
+        # =====================================================
+        # SUCCESS MESSAGE
+        # =====================================================
+        if payment_method == 'online':
+
+            messages.success(
+                request,
+                f'Order {order.order_id} created '
+                f'& payment confirmed!'
+            )
+
+        elif payment_method == 'cash_on_hand':
+
+            messages.success(
+                request,
+                f'Order {order.order_id} created successfully. '
+                f'₹{grand_total} is pending. '
+                f'Cash will be collected at the Store.'
+            )
+
+        else:
+
+            messages.success(
+                request,
+                f'Order {order.order_id} created successfully. '
+                f'₹{grand_total} is pending as Cash on Delivery.'
+            )
+
+        # =====================================================
+        # SUCCESS PAGE
+        # =====================================================
+        return redirect(
+            'order_detail',
+            order_id=order.order_id
+        )
+
+    # =========================================================
+    # GET
+    # =========================================================
+    return render(
+        request,
+        'qr_customer_order.html',
+        {
+            'scanner': scanner,
+            'services': services,
+            'categories': categories,
+            'service_centres': service_centres,
+            'form_data': {},
+            'selected_service_ids': [],
+            'razorpay_key': settings.RAZORPAY_KEY_ID,
+        }
+    )
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+def get_razorpay_client():
+    return razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
+
+
+def verify_razorpay_sig(rz_order_id, rz_payment_id, rz_signature):
+    try:
+        msg      = f'{rz_order_id}|{rz_payment_id}'.encode()
+        expected = hmac.new(
+            settings.RAZORPAY_KEY_SECRET.encode(), msg, hashlib.sha256
+        ).hexdigest()
+        return hmac.compare_digest(expected, rz_signature)
+    except Exception:
+        return False
+
+
+ORDER_STEPS = ['Pending', 'Processing', 'Ready', 'Delivered']
+
+
+def build_steps(order):
+    status = order.order_status
+    steps  = []
+    if status == 'Cancelled':
+        for label in ORDER_STEPS:
+            steps.append({'label': label, 'state': 'cancelled'})
+        return steps
+    for label in ORDER_STEPS:
+        idx        = ORDER_STEPS.index(label)
+        status_idx = ORDER_STEPS.index(status) if status in ORDER_STEPS else 0
+        if idx < status_idx:
+            state = 'done'
+        elif label == status:
+            state = 'active'
+        else:
+            state = 'pending'
+        steps.append({'label': label, 'state': state})
+    return steps
+
+
+# ── 1. INDEX / TRACK ORDER ────────────────────────────────────────────────────
+
+def index(request):
+    error = None
+    order_id_val = ''
+    phone_val = ''
+
+    # =========================================================
+    # HOMEPAGE STATS
+    # =========================================================
+
+    stats = {
+        'total_orders': ServiceOrder_db.objects.count(),
+
+        'on_time_pct': '98%',
+
+        'happy_customers': Customer_db.objects.count(),
+
+        'total_services': ServiceOrder_db.objects.filter(
+            order_status='Delivered'
+        ).count(),
+    }
+
+    # =========================================================
+    # CUSTOMER REVIEWS
+    # Only Admin-approved active reviews will be displayed
+    # Latest 3 reviews
+    # =========================================================
+
+    reviews = ServiceOrderReview_db.objects.filter(
+        status='active'
+    ).select_related(
+        'customer',
+        'order'
+    ).order_by(
+        '-created_at'
+    )[:3]
+
+    # =========================================================
+    # TRACK ORDER
+    # =========================================================
+
+    if request.method == 'POST':
+
+        order_id_val = request.POST.get(
+            'order_id',
+            ''
+        ).strip()
+
+        phone_val = request.POST.get(
+            'phone',
+            ''
+        ).strip()
+
+        # -----------------------------------------------------
+        # Validate required fields
+        # -----------------------------------------------------
+
+        if not order_id_val or not phone_val:
+
+            error = (
+                'Please enter both Order ID and Mobile Number.'
+            )
+
+        else:
+
+            # -------------------------------------------------
+            # Find order
+            # -------------------------------------------------
+
+            order = ServiceOrder_db.objects.filter(
+                order_id__iexact=order_id_val
+            ).first()
+
+            # -------------------------------------------------
+            # Order not found
+            # -------------------------------------------------
+
+            if not order:
+
+                error = (
+                    f'No order found with ID '
+                    f'"{order_id_val}". '
+                    f'Please check and try again.'
+                )
+
+            # -------------------------------------------------
+            # Verify customer phone number
+            # -------------------------------------------------
+
+            elif not order.customer or order.customer.phone not in [
+
+                phone_val,
+
+                phone_val.replace(
+                    '+91',
+                    ''
+                ).strip(),
+
+                '+91' + phone_val.strip(),
+
+            ]:
+
+                error = (
+                    'Mobile number does not match '
+                    'this order. Please try again.'
+                )
+
+            # -------------------------------------------------
+            # Valid order
+            # -------------------------------------------------
+
+            else:
+
+                return redirect(
+                    'order_detail',
+                    order_id=order.order_id
+                )
+
+    # =========================================================
+    # RENDER HOMEPAGE
+    # =========================================================
+
+    return render(
+        request,
+        'index.html',
+        {
+            'error': error,
+
+            'order_id': order_id_val,
+
+            'phone': phone_val,
+
+            'stats': stats,
+
+            'reviews': reviews,
+        }
+    )
+
+# ── 2. ORDER DETAIL ───────────────────────────────────────────────────────────
+
+def order_detail(request, order_id):
+    order = ServiceOrder_db.objects.filter(
+        order_id=order_id
+    ).select_related('customer', 'store', 'collection_point', 'service__category').first()
+
+    if not order:
+        return redirect('index')
+
+    customer = order.customer
+
+    # Items from ServiceOrderItem_db
+    items_qs = ServiceOrderItem_db.objects.filter(
+        order=order
+    ).select_related('service__category')
+
+    items = []
+    for item in items_qs:
+        # Fetch existing review for this item
+        existing_review = ServiceOrderReview_db.objects.filter(
+            order=order,
+            order_item=item,
+            customer=customer,
+        ).first()
+
+        items.append({
+            'id':              item.id,
+            'service_name':    item.service.get_service_name_display() if item.service else '—',
+            'category':        item.service.category.category_name if item.service and item.service.category else '—',
+            'quantity':        item.quantity,
+            'price':           item.price,
+            'total':           item.total_price,
+            'notes':           item.notes,
+            'existing_review': existing_review,
+        })
+
+    # Fallback to single service FK if no items rows exist
+    if not items and order.service:
+        existing_review = ServiceOrderReview_db.objects.filter(
+            order=order,
+            order_item=None,
+            customer=customer,
+        ).first()
+
+        items = [{
+            'id':              None,
+            'service_name':    order.service.get_service_name_display(),
+            'category':        order.service.category.category_name if order.service.category else '—',
+            'quantity':        1,
+            'price':           order.service.service_price,
+            'total':           order.service.service_price,
+            'notes':           order.special_instructions,
+            'existing_review': existing_review,
+        }]
+
+    steps        = build_steps(order)
+    subtotal     = sum(i['total'] for i in items)
+    transactions = PaymentTransaction_db.objects.filter(order=order).order_by('created_at')
+
+    # Razorpay for balance payment
+    razorpay_order_id = ''
+    razorpay_key_id   = ''
+    razorpay_amount   = 0
+    balance           = order.balance_due
+
+    if balance and balance > 0 and RAZORPAY_AVAILABLE:
+        try:
+            client   = get_razorpay_client()
+            rz_order = client.order.create({
+                'amount':          int(balance * 100),
+                'currency':        'INR',
+                'receipt':         order.order_id,
+                'payment_capture': 1,
+            })
+            razorpay_order_id = rz_order['id']
+            razorpay_key_id   = settings.RAZORPAY_KEY_ID
+            razorpay_amount   = int(balance * 100)
+        except Exception:
+            pass
+
+    payment_methods = [
+        ('upi',  '📱', 'UPI'),
+        ('cash', '💵', 'Cash'),
+    ]
+
+    return render(request, 'order_detail.html', {
+        'order':             order,
+        'customer':          customer,
+        'items':             items,
+        'subtotal':          subtotal,
+        'steps':             steps,
+        'transactions':      transactions,
+        'payment_methods':   payment_methods,
+        'razorpay_order_id': razorpay_order_id,
+        'razorpay_key_id':   razorpay_key_id,
+        'razorpay_amount':   razorpay_amount,
+        'payment_success':   request.GET.get('payment_success', ''),
+        'payment_error':     request.GET.get('payment_error', ''),
+    })
+
+# ── 3. RAZORPAY VERIFY ────────────────────────────────────────────────────────
+
+@csrf_exempt
+def razorpay_verify(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'POST required.'}, status=405)
+
+    try:
+        data          = json.loads(request.body)
+        rz_payment_id = data.get('razorpay_payment_id', '')
+        rz_order_id   = data.get('razorpay_order_id', '')
+        rz_signature  = data.get('razorpay_signature', '')
+
+        if not all([rz_payment_id, rz_order_id, rz_signature]):
+            return JsonResponse({'success': False, 'message': 'Missing payment parameters.'}, status=400)
+
+        if not verify_razorpay_sig(rz_order_id, rz_payment_id, rz_signature):
+            return JsonResponse({'success': False, 'message': 'Payment verification failed.'}, status=400)
+
+        client   = get_razorpay_client()
+        rz_order = client.order.fetch(rz_order_id)
+        receipt  = rz_order.get('receipt', '')
+
+        order = ServiceOrder_db.objects.filter(order_id=receipt).first()
+        if not order:
+            return JsonResponse({'success': False, 'message': 'Order not found.'}, status=404)
+
+        paid_amount = Decimal(str(rz_order.get('amount', 0))) / 100
+
+        # Next transaction number
+        last_txn    = PaymentTransaction_db.objects.filter(order=order).order_by('-transaction_no').first()
+        next_txn_no = (last_txn.transaction_no + 1) if last_txn else 1
+
+        # Determine payment type
+        new_total_paid = order.amount_paid + paid_amount
+        payment_type   = 'full' if new_total_paid >= order.grand_total else 'advance'
+
+        PaymentTransaction_db.objects.create(
+            order               = order,
+            transaction_no      = next_txn_no,
+            payment_type        = payment_type,
+            payment_method      = 'upi',
+            amount              = paid_amount,
+            razorpay_payment_id = rz_payment_id,
+            razorpay_order_id   = rz_order_id,
+            paid_by             = order.customer.customer_name if order.customer else 'Customer',
+        )
+
+        # Update order payment status & advance_amount
+        order.advance_amount = new_total_paid
+        if new_total_paid >= order.grand_total:
+            order.payment_status = 'Paid'
+            order.advance_amount = order.grand_total
+        else:
+            order.payment_status = 'Advance'
+        order.save()
+
+        redirect_url = f'/order/{order.order_id}/?payment_success=Payment+of+₹{paid_amount}+received+successfully!'
+        return JsonResponse({'success': True, 'redirect': redirect_url})
+
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+
+# ── 4. STATIC PAGES ───────────────────────────────────────────────────────────
+
+def privacy_policy(request):
+    return render(request, 'privacy_policy.html')
+
+def terms_and_conditions(request):
+    return render(request, 'terms_and_conditions.html')
+
+def shipping_policy(request):
+    return render(request, 'shipping_policy.html')
+
+def return_refund_policy(request):
+    return render(request, 'return_refund_policy.html')
+
+def about_us(request):
+    return render(request, 'about_us.html')
+
+
+# def contact_us(request):
+#     form_success = False
+#     form_error   = None
+#     form_data    = {}
+
+#     if request.method == 'POST':
+#         name    = request.POST.get('name', '').strip()
+#         phone   = request.POST.get('phone', '').strip()
+#         email   = request.POST.get('email', '').strip()
+#         subject = request.POST.get('subject', '').strip()
+#         message = request.POST.get('message', '').strip()
+
+#         form_data = {'name': name, 'phone': phone, 'email': email, 'subject': subject, 'message': message}
+
+#         if not all([name, phone, email, message]):
+#             form_error = 'All fields are required.'
+#         else:
+#             # TODO: send email / save to model
+#             form_success = True
+#             form_data    = {}
+
+#     return render(request, 'contact_us.html', {
+#         'form_success': form_success,
+#         'form_error':   form_error,
+#         'form_data':    form_data,
+#     })
+
+
+def support(request):
+    form_success = False
+    form_error   = None
+    form_data    = {}
+
+    if request.method == 'POST':
+        name    = request.POST.get('name',    '').strip()
+        phone   = request.POST.get('phone',   '').strip()
+        email   = request.POST.get('email',   '').strip()
+        message = request.POST.get('message', '').strip()
+
+        if not all([name, phone, email, message]):
+            form_error = 'All fields are required.'
+            form_data  = {'name': name, 'phone': phone, 'email': email, 'message': message}
+        else:
+            SupportMessage_db.objects.create(
+                name=name, phone=phone, email=email, message=message
+            )
+            form_success = True
+
+    return render(request, 'support.html', {
+        'form_success': form_success,
+        'form_error':   form_error,
+        'form_data':    form_data,
+    })
+
+
+
+def submit_review(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'POST required'}, status=405)
+
+    try:
+        data        = json.loads(request.body)
+        item_id     = data.get('item_id')
+        order_id    = data.get('order_id')
+        rating      = int(data.get('rating', 0))
+        review_text = data.get('review_text', '').strip()
+
+        if not (1 <= rating <= 5):
+            return JsonResponse({'success': False, 'message': 'Rating must be between 1 and 5.'})
+
+        order = ServiceOrder_db.objects.get(order_id=order_id)
+
+        if order.order_status != 'Delivered':
+            return JsonResponse({'success': False, 'message': 'Reviews only allowed for delivered orders.'})
+
+        order_item = ServiceOrderItem_db.objects.get(id=item_id, order=order)
+
+        review, created = ServiceOrderReview_db.objects.update_or_create(
+            order=order,
+            order_item=order_item,
+            customer=order.customer,
+            defaults={
+                'rating':      rating,
+                'review_text': review_text or None,
+            }
+        )
+
+        msg = 'Review submitted!' if created else 'Review updated!'
+        return JsonResponse({'success': True, 'message': msg})
+
+    except ServiceOrder_db.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Order not found.'}, status=404)
+    except ServiceOrderItem_db.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Item not found.'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+
+def contact_us(request):
+    form_success = False
+    form_error   = None
+    form_data    = {}
+
+    if request.method == 'POST':
+        name    = request.POST.get('name',    '').strip()
+        phone   = request.POST.get('phone',   '').strip()
+        email   = request.POST.get('email',   '').strip()
+        subject = request.POST.get('subject', '').strip()
+        message = request.POST.get('message', '').strip()
+
+        if not all([name, phone, email, subject, message]):
+            form_error = 'All fields are required.'
+            form_data  = {
+                'name': name, 'phone': phone,
+                'email': email, 'subject': subject, 'message': message,
+            }
+        else:
+            ContactEnquiry_db.objects.create(
+                name=name, phone=phone, email=email,
+                subject=subject, message=message,
+            )
+            form_success = True
+
+    return render(request, 'contact_us.html', {
+        'form_success': form_success,
+        'form_error':   form_error,
+        'form_data':    form_data,
+    })
