@@ -5,7 +5,7 @@ from urllib.parse import urlparse, parse_qs
 from django.db.models import Sum
 from django.views.decorators.csrf import csrf_exempt
 from django.conf import settings
-
+from app.utils import log_activity
 from app.models import (
     CollectionPoint_db, ServiceOrder_db, Scanner_db, Service_db,
     Category_db, Customer_db, ServiceOrderItem_db, ServiceOrderMedia_db,
@@ -851,7 +851,19 @@ def cp_qr_new_order(request, cp_code):
             ),
             updated_by=cp.collection_point_name,
         )
-
+        log_activity(
+            actor_name=cp.collection_point_name,
+            action="CREATE",
+            module="Orders",
+            source="CP",
+            comment=(
+                f"Order {order.order_id} created through "
+                f"Collection Point {cp.collection_point_name}. "
+                f"Total: ₹{grand_total}. "
+                f"Payment Method: {payment_method}. "
+                f"Payment Status: {payment_status}."
+            )
+        )
         if payment_method == 'online':
 
             if paid_now >= grand_total:
@@ -1072,7 +1084,18 @@ def cp_qr_edit_order(request, cp_code, pk):
             ),
             updated_by     = cp.collection_point_name,
         )
-
+        log_activity(
+            actor_name=cp.collection_point_name,
+            action="UPDATE",
+            module="Orders",
+            source="CP",
+            comment=(
+                f"Order {order.order_id} updated through "
+                f"Collection Point {cp.collection_point_name}. "
+                f"Total: ₹{order.total_amount}. "
+                f"Payment Status: {order.payment_status}."
+            )
+        )
         messages.success(request, f'Order {order.order_id} updated successfully!')
         return redirect(f'/cp-scan/{cp_code}/order/{order.pk}/success/')
 

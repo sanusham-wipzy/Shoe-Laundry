@@ -2718,49 +2718,63 @@ function confirmSignOutNav() {
           </li> {% endcomment %}
           <li class="nav-item dropdown"><a class="nav-link lh-1 pe-0" id="navbarDropdownUser" href="#!" role="button"
               data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="true" aria-expanded="false">
-              <div class="avatar avatar-l ">
-                <img class="rounded-circle "
-                  src="https://img.freepik.com/free-photo/3d-cartoon-portrait-person-practicing-law-related-profession_23-2151419548.jpg"
-                  alt="">
-              </div>
+<div class="avatar avatar-s rounded-circle d-flex align-items-center justify-content-center">
+    <i class="fa-solid fa-user"></i>
+</div>
             </a>
-            <div class="dropdown-menu dropdown-menu-end navbar-dropdown-caret py-0 dropdown-profile shadow border"
-              aria-labelledby="navbarDropdownUser">
-              <div class="card position-relative border-0">
-                <div class="card-body p-0">
-                  <div class="text-center pt-4 pb-3">
-                    <div class="avatar avatar-xl ">
-                      <img class="rounded-circle "
-                        src="https://img.freepik.com/free-photo/3d-cartoon-portrait-person-practicing-law-related-profession_23-2151419548.jpg"
-                        alt="">
-                    </div>
-                    <h6 class="mt-2 text-body-emphasis">Jerry Seinfield</h6>
-                  </div>
+       <div class="dropdown-menu dropdown-menu-end navbar-dropdown-caret py-0 dropdown-profile shadow border"
+     aria-labelledby="navbarDropdownUser">
 
-                </div>
-                <div class="overflow-auto scrollbar" style="height: 3rem;">
-                  <ul class="nav d-flex flex-column mb-2 pb-1">
-                    <li class="nav-item">
-                      <a class="nav-link px-3 d-block" href="{% url 'admin_settings' %}"><span
-                          class="me-2 text-body align-bottom" data-feather="key"></span><span>Change Password</span>
-                      </a>
-                    </li>
+    <div class="card position-relative border-0">
 
-                  </ul>
-                </div>
-                <div class="card-footer p-0 border-top border-translucent">
-
-                  <hr>
-                  <div class="px-3"> <a class="btn btn-phoenix-secondary d-flex flex-center w-100"
-                      href="{% url 'admin_logout' %}"  onclick="confirmSignOut()"> <span class="me-2" data-feather="log-out"> </span>Sign out</a>
-                  
-                  </div>
-                  <div class="my-2 text-center fw-bold fs-10 text-body-quaternary"><a class="text-body-quaternary me-1"
-                      href="#!"></a><a class="text-body-quaternary mx-1" href="#!"></a><a
-                      class="text-body-quaternary ms-1" href="#!"></a></div>
-                </div>
-              </div>
+        <!-- Profile Header -->
+        <div class="card-body px-4 pt-4 pb-3">
+            <div class="text-center">
+                <h6 class="mb-0 text-body-emphasis">
+                    {% if request.user.get_full_name %}
+                        {{ request.user.get_full_name }}
+                    {% else %}
+                        {{ request.user.username }}
+                    {% endif %}
+                </h6>
             </div>
+        </div>
+
+        <!-- Dropdown Menu Items -->
+        <div class="px-3 pb-3">
+            <ul class="nav flex-column gap-1 mb-0">
+
+                <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center rounded-2 px-3 py-2"
+                       href="{% url 'admin_activity_log' %}">
+                        <i data-feather="activity" class="me-3"></i>
+                        <span>Activity Log</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center rounded-2 px-3 py-2"
+                       href="{% url 'admin_settings' %}">
+                        <i data-feather="key" class="me-3"></i>
+                        <span>Change Password</span>
+                    </a>
+                </li>
+
+            </ul>
+        </div>
+
+        <!-- Sign Out -->
+        <div class="card-footer bg-transparent border-top px-3 py-3">
+            <a class="btn btn-phoenix-secondary d-flex align-items-center justify-content-center w-100"
+               href="{% url 'admin_logout' %}"
+               onclick="confirmSignOut(); return false;">
+                <i data-feather="log-out" class="me-2"></i>
+                <span>Sign out</span>
+            </a>
+        </div>
+
+    </div>
+</div>
           </li>
         </ul>
       </div>
@@ -9663,6 +9677,48 @@ function confirmSignOutNav() {
 @keyframes progressShrink {
     from { width: 100%; }
     to   { width: 0%; }
+}
+
+/* Profile Dropdown */
+.dropdown-profile {
+    width: 280px;
+    min-width: 280px;
+    border-radius: 10px !important;
+    overflow: hidden;
+}
+
+.dropdown-profile .card {
+    border-radius: 10px;
+}
+
+.dropdown-profile .nav-link {
+    color: var(--phoenix-body-color, #31374a);
+    font-size: 14px;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.dropdown-profile .nav-link:hover {
+    background-color: var(--phoenix-gray-100, #f1f3f5);
+}
+
+.dropdown-profile .nav-link i {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.dropdown-profile .card-footer {
+    border-top: 1px solid var(--phoenix-border-color, #e3e6ed);
+}
+
+.dropdown-profile .card-footer .btn {
+    min-height: 44px;
+    border-radius: 8px;
+}
+
+.dropdown-profile .card-body h6 {
+    overflow-wrap: anywhere;
 }
 </style>
 

@@ -710,3 +710,41 @@ class OrderRefund_db(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+
+
+class ActivityLog_db(models.Model):
+    ACTION_CHOICES = [
+        ('CREATE', 'Create'),
+        ('UPDATE', 'Update'),
+        ('DELETE', 'Delete'),
+        ('LOGIN', 'Login'),
+        ('LOGOUT', 'Logout'),
+        ('PAYMENT', 'Payment'),
+        ('OTHER', 'Other'),
+    ]
+    SOURCE_CHOICES = [
+        ('Admin', 'Admin'),
+        ('Store', 'Store'),
+        ('SC', 'Service Centre'),
+        ('CP', 'Collection Point'),
+    ]
+
+    source = models.CharField(
+    max_length=20,
+    choices=SOURCE_CHOICES,
+    default='Unknown'
+)
+
+    actor_name = models.CharField(max_length=150, default='System')
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES)
+    module = models.CharField(max_length=100)
+    comment = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.actor_name} - {self.action} - {self.module}"     

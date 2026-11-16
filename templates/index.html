@@ -126,14 +126,15 @@
         <!-- MOBILE BUTTON -->
 
         <button type="button"
-                class="sl-menu-button"
-                id="slMenuButton"
-                aria-label="Open menu"
-                aria-expanded="false">
+        class="sl-menu-button"
+        id="slMenuButton"
+        aria-label="Open menu"
+        aria-expanded="false"
+        onclick="toggleLandingMenu(event)">
 
-            <i class="fa-solid fa-bars"></i>
+    <i class="fa-solid fa-bars" id="slMenuIcon"></i>
 
-        </button>
+</button>
 
     </div>
 
@@ -1742,7 +1743,113 @@
 <script src="{% static 'sc/js/bootstrap.min.js' %}"></script>
 
 <script src="{% static 'sc/js/shoe_laundry_landing.js' %}"></script>
+<script>
+function toggleLandingMenu(event) {
 
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    const menu = document.getElementById("slMobileMenu");
+    const button = document.getElementById("slMenuButton");
+    const icon = document.getElementById("slMenuIcon");
+
+    if (!menu || !button) {
+        return;
+    }
+
+    const isOpen = menu.getAttribute("data-open") === "true";
+
+    if (isOpen) {
+
+        menu.setAttribute("data-open", "false");
+
+        menu.style.setProperty(
+            "display",
+            "none",
+            "important"
+        );
+
+        button.setAttribute("aria-expanded", "false");
+
+        if (icon) {
+            icon.classList.remove("fa-xmark");
+            icon.classList.add("fa-bars");
+        }
+
+        document.body.style.overflow = "";
+
+    } else {
+
+        menu.setAttribute("data-open", "true");
+
+        menu.style.setProperty(
+            "display",
+            "block",
+            "important"
+        );
+
+        button.setAttribute("aria-expanded", "true");
+
+        if (icon) {
+            icon.classList.remove("fa-bars");
+            icon.classList.add("fa-xmark");
+        }
+
+        document.body.style.overflow = "hidden";
+    }
+}
+
+
+/* Close menu when a menu link is clicked */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const menu = document.getElementById("slMobileMenu");
+
+    if (!menu) {
+        return;
+    }
+
+    menu.querySelectorAll("a").forEach(function (link) {
+
+        link.addEventListener("click", function () {
+
+            menu.setAttribute("data-open", "false");
+
+            menu.style.setProperty(
+                "display",
+                "none",
+                "important"
+            );
+
+            document.body.style.overflow = "";
+
+            const button =
+                document.getElementById("slMenuButton");
+
+            const icon =
+                document.getElementById("slMenuIcon");
+
+            if (button) {
+                button.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+            }
+
+            if (icon) {
+                icon.classList.remove("fa-xmark");
+                icon.classList.add("fa-bars");
+            }
+
+        });
+
+    });
+
+});
+</script>
 
 </body>
 

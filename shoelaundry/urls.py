@@ -33,7 +33,7 @@ def qr_redirect(request):
     if scanner:
 
         # Already has an order
-        # → Customer Order Detail page
+        # Customer Order Detail page
         if scanner.current_order:
             return redirect(
                 'order_detail',
@@ -41,7 +41,7 @@ def qr_redirect(request):
             )
 
         # No order yet
-        # → Customer Order Form
+        # Customer Order Form
         return redirect(
             'qr_customer_order',
             scanner_label=scanner.scanner_label

@@ -15,6 +15,7 @@ import hmac
 import hashlib
 from django.conf import settings
 from django.db.models import Avg, Count, Q
+from app.utils import log_activity
 
 
 razorpay_client = razorpay.Client(
@@ -76,6 +77,13 @@ def store_login(request):
         request.session['store_name']     = store.store_name
         request.session['store_code']     = store.store_code
         request.session['owner_name']     = store.owner_full_name
+        log_activity(
+            actor_name=store.store_name,
+            action="LOGIN",
+            module="Authentication",
+            source="Store",
+            comment=f"Store '{store.store_name}' logged in successfully."
+        )
 
         if remember_me:
             request.session.set_expiry(60 * 60 * 24 * 30)
@@ -88,6 +96,17 @@ def store_login(request):
 
 
 def store_logout(request):
+    store_name = request.session.get('store_name', 'Store')
+
+    if request.session.get('store_id'):
+        log_activity(
+            actor_name=store_name,
+            action="LOGOUT",
+            module="Authentication",
+            source="Store",
+            comment=f"Store '{store_name}' logged out."
+        )
+
     request.session.flush()
     messages.success(request, 'You have been logged out.')
     return redirect('store_login')
@@ -933,7 +952,13 @@ def store_order_detail(request, order_id):
                         "Store",
                     ),
                 )
-
+                log_activity(
+                    actor_name=request.session.get("store_name", "Store"),
+                    action="UPDATE",
+                    module="Orders",
+                    source="Store",
+                    comment=f"Order #{order.order_id} cancelled by Store."
+                )
                 messages.success(
                     request,
                     f"Order {order.order_id} cancelled successfully.",
@@ -1183,6 +1208,16 @@ def store_update_order_status(request, order_id):
                 payment_status = order.payment_status,
                 note           = f'Status changed from {old_status} to {new_status}.',
                 updated_by     = request.session.get('store_name', 'Store'),
+            )
+            log_activity(
+                actor_name=request.session.get('store_name', 'Store'),
+                action="UPDATE",
+                module="Orders",
+                source="Store",
+                comment=(
+                    f"Order #{order.order_id} status changed "
+                    f"from {old_status} to {new_status} by Store."
+                )
             )
         else:
             messages.error(request, "Invalid status.")
@@ -1612,6 +1647,16 @@ def verify_razorpay_payment(request):
                 razorpay_order_id   = rz_order_id,
                 paid_by             = store.store_name,
             )
+            log_activity(
+                actor_name=store.store_name,
+                action="CREATE",
+                module="Payments",
+                source="Store",
+                comment=(
+                    f"Razorpay payment recorded for order #{order.order_id}. "
+                    f"Type: {payment_type}. Amount: ₹{txn_amount}."
+                )
+            )
 
         return JsonResponse({'success': True, 'order_id': order.order_id})
 
@@ -1673,6 +1718,18 @@ def record_cash_payment(request):
                 amount         = Decimal(str(txn_amount)),
                 paid_by        = store.store_name,
             )
+                        
+            log_activity(
+                actor_name=store.store_name,
+                action="CREATE",
+                module="Payments",
+                source="Store",
+                comment=(
+                    f"Cash payment recorded for order #{order.order_id}. "
+                    f"Type: {payment_type}. Amount: ₹{txn_amount}."
+                )
+            )
+
 
         return JsonResponse({'success': True, 'order_id': order.order_id})
 
@@ -1815,6 +1872,17 @@ def store_order_form(request):
             store=store, phone=phone,
             defaults={'customer_name': customer_name, 'email': email, 'address': address}
         )
+        log_activity(
+            actor_name=store.store_name,
+            action="CREATE" if created else "UPDATE",
+            module="Customers",
+            source="Store",
+            comment=(
+                f"Customer {customer.customer_name} "
+                f"({'created' if created else 'details updated'}) "
+                f"from order #{order.order_id}."
+            )
+        )
         if not created:
             customer.customer_name = customer_name
             if email:   customer.email   = email
@@ -1887,6 +1955,16 @@ def store_order_form(request):
                 sc.current_order = order
                 sc.status        = 'in_use'
                 sc.save()
+                log_activity(
+                    actor_name=store.store_name,
+                    action="UPDATE",
+                    module="Scanner",
+                    source="Store",
+                    comment=(
+                        f"Scanner {sc.tag_id} assigned to "
+                        f"order #{order.order_id}."
+                    )
+                )
                 order.scanner           = sc
                 order.scanner_code_used = sc.scanner_code
                 order.save(update_fields=['scanner', 'scanner_code_used'])
@@ -1905,6 +1983,17 @@ def store_order_form(request):
                 razorpay_order_id   = rz_order_id_post,
                 paid_by             = store.store_name,
             )
+            log_activity(
+                actor_name=store.store_name,
+                action="CREATE",
+                module="Payments",
+                source="Store",
+                comment=(
+                    f"{payment_type_val.title()} payment recorded for "
+                    f"new order #{order.order_id}. "
+                    f"Method: {payment_method}. Amount: ₹{txn_amount}."
+                )
+            )
 
         # ✅ FIX: Log "Order Placed" so the timeline shows it from the start
         # Use 'Order Placed' as the status so it renders as a single distinct
@@ -1918,6 +2007,17 @@ def store_order_form(request):
             payment_status = payment_status,
             note           = f'Services: {service_names}.',
             updated_by     = request.session.get('store_name', 'Store'),
+        )
+        log_activity(
+            actor_name=request.session.get('store_name', 'Store'),
+            action="CREATE",
+            module="Orders",
+            source="Store",
+            comment=(
+                f"New order #{order.order_id} created by Store. "
+                f"Customer: {customer.customer_name}. "
+                f"Total: ₹{order.total_amount}."
+            )
         )
 
         return redirect('store_order_detail', order_id=order.order_id)
@@ -2138,6 +2238,18 @@ def store_edit_order(request, order_id):
                         amount         = txn_amount,
                         paid_by        = store.store_name,
                     )
+                    
+                    log_activity(
+                        actor_name=store.store_name,
+                        action="CREATE",
+                        module="Payments",
+                        source="Store",
+                        comment=(
+                            f"Full cash payment recorded while editing "
+                            f"order #{order.order_id}. Amount: ₹{txn_amount}."
+                        )
+                    )
+
             else:
                 messages.info(
                     request,
@@ -2160,6 +2272,21 @@ def store_edit_order(request, order_id):
                     amount         = Decimal(str(new_advance_amount)),
                     paid_by        = store.store_name,
                 )
+                
+                
+                log_activity(
+                    actor_name=store.store_name,
+                    action="CREATE",
+                    module="Payments",
+                    source="Store",
+                    comment=(
+                        f"Advance cash payment recorded while editing "
+                        f"order #{order.order_id}. "
+                        f"Amount: ₹{new_advance_amount}."
+                    )
+                )
+
+
             messages.success(
                 request,
                 f'Advance of ₹{new_advance_amount} recorded for order {order.order_id}.'
@@ -2217,6 +2344,13 @@ def store_edit_order(request, order_id):
             payment_status = order.payment_status,
             note           = edit_note,
             updated_by     = request.session.get('store_name', 'Store'),
+        )
+        log_activity(
+            actor_name=request.session.get('store_name', 'Store'),
+            action="UPDATE",
+            module="Orders",
+            source="Store",
+            comment=f"Order #{order.order_id} edited by Store. Changes: {edit_note}"
         )
 
         return redirect('store_order_detail', order_id=order.order_id)

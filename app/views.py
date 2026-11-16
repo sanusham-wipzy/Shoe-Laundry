@@ -2,12 +2,14 @@ from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.http import JsonResponse, Http404
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from decimal import Decimal
 import json, hmac, hashlib
 from django.contrib.auth import authenticate, login, logout
-
+from app.utils import log_activity
 from app.models import *
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
 
 try:
     import razorpay
@@ -17,15 +19,7 @@ except ImportError:
     RAZORPAY_AVAILABLE = False
 
 
-
-
-
-
-
-
-
-
-    
+   
 def admin_login(request):
     saved_message = None
 
@@ -978,7 +972,18 @@ def qr_customer_order(request, scanner_label):
 
             updated_by='Customer QR'
         )
-
+        log_activity(
+            actor_name=customer.customer_name,
+            action="CREATE",
+            module="Orders",
+            source="Customer",
+            comment=(
+                f"Order {order.order_id} created through QR scanner. "
+                f"Total: ₹{order.total_amount}. "
+                f"Payment Status: {payment_status}. "
+                f"Payment Method: {payment_method}."
+            )
+        )
         # =====================================================
         # SUCCESS MESSAGE
         # =====================================================
@@ -1368,7 +1373,22 @@ def razorpay_verify(request):
         else:
             order.payment_status = 'Advance'
         order.save()
-
+        log_activity(
+            actor_name=(
+                order.customer.customer_name
+                if order.customer
+                else "Customer"
+            ),
+            action="PAYMENT",
+            module="Payments",
+            source="Customer",
+            comment=(
+                f"Online payment of ₹{paid_amount} received "
+                f"for order {order.order_id}. "
+                f"Payment ID: {rz_payment_id}. "
+                f"Payment Status: {order.payment_status}."
+            )
+        )
         redirect_url = f'/order/{order.order_id}/?payment_success=Payment+of+₹{paid_amount}+received+successfully!'
         return JsonResponse({'success': True, 'redirect': redirect_url})
 
@@ -1440,7 +1460,19 @@ def support(request):
             SupportMessage_db.objects.create(
                 name=name, phone=phone, email=email, message=message
             )
+            log_activity(
+                actor_name=name,
+                action="CREATE",
+                module="Support",
+                source="Customer",
+                comment=(
+                    f"Support message submitted by {name}. "
+                    f"Phone: {phone}. Email: {email}."
+                )
+            )
+
             form_success = True
+            
 
     return render(request, 'support.html', {
         'form_success': form_success,
@@ -1480,7 +1512,21 @@ def submit_review(request):
                 'review_text': review_text or None,
             }
         )
-
+        log_activity(
+            actor_name=(
+                order.customer.customer_name
+                if order.customer
+                else "Customer"
+            ),
+            action="CREATE" if created else "UPDATE",
+            module="Reviews",
+            source="Customer",
+            comment=(
+                f"Review {'submitted' if created else 'updated'} "
+                f"for order {order.order_id}. "
+                f"Rating: {rating}/5."
+            )
+        )
         msg = 'Review submitted!' if created else 'Review updated!'
         return JsonResponse({'success': True, 'message': msg})
 
@@ -1514,6 +1560,16 @@ def contact_us(request):
             ContactEnquiry_db.objects.create(
                 name=name, phone=phone, email=email,
                 subject=subject, message=message,
+            )
+            log_activity(
+                actor_name=name,
+                action="CREATE",
+                module="Contact Enquiry",
+                source="Customer",
+                comment=(
+                    f"Contact enquiry submitted by {name}. "
+                    f"Subject: {subject}."
+                )
             )
             form_success = True
 

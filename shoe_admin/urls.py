@@ -5,7 +5,9 @@ from django.http import HttpResponse
 
 urlpatterns = [
     path('home', views.home, name='admin_home'),  
+    path('activity-log/',views.admin_activity_log,name='admin_activity_log'),
 
+    
     path('managers/',views.managers_list,   name='managers_list'),
     path('managers/add/',views.add_manager,     name='add_manager'),
     path('managers/update/<int:manager_id>/', views.update_manager, name='update_manager'),

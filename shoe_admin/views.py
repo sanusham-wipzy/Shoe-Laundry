@@ -17,6 +17,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages as django_messages
 import time
 from datetime import timedelta
+from app.utils import log_activity
+
 
 def home(request):
     import json
@@ -138,6 +140,89 @@ def home(request):
         'latest_order':     latest_order,   # ← added
     })
 
+
+
+
+
+def admin_activity_log(request):
+    # Check admin authentication
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    # Get all activity logs
+    logs = ActivityLog_db.objects.all().order_by('-created_at')
+
+    # Search filter
+    search = request.GET.get('search', '').strip()
+
+    if search:
+        logs = logs.filter(
+            Q(actor_name__icontains=search) |
+            Q(module__icontains=search) |
+            Q(comment__icontains=search)
+        )
+
+    # Action filter
+    action = request.GET.get('action', '').strip()
+
+    if action:
+        logs = logs.filter(action=action)
+
+    # Source filter
+    source = request.GET.get('source', '').strip()
+
+    if source:
+        logs = logs.filter(source=source)
+
+    # Date filters
+    start_date = request.GET.get('start_date', '').strip()
+    end_date = request.GET.get('end_date', '').strip()
+
+    if start_date:
+        logs = logs.filter(created_at__date__gte=start_date)
+
+    if end_date:
+        logs = logs.filter(created_at__date__lte=end_date)
+
+    # Pagination
+    paginator = Paginator(logs, 25)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    # Module dropdown options
+    modules = (
+        ActivityLog_db.objects
+        .values_list('module', flat=True)
+        .distinct()
+        .order_by('module')
+    )
+
+    # Source dropdown options
+    sources = (
+        ActivityLog_db.objects
+        .values_list('source', flat=True)
+        .distinct()
+        .order_by('source')
+    )
+
+    # Context
+    context = {
+        'page_obj': page_obj,
+        'logs': page_obj.object_list,
+        'modules': modules,
+        'sources': sources,
+        'action_choices': ActivityLog_db.ACTION_CHOICES,
+        'search': search,
+        'selected_action': action,
+        'selected_source': source,
+        'start_date': start_date,
+        'end_date': end_date,
+    }
+
+    return render(
+        request,
+        'admin/admin_activity_log.html',
+        context
+    )
 # ─────────────────────────────────────────────
 # MANAGERS
 # ─────────────────────────────────────────────
@@ -180,7 +265,13 @@ def add_manager(request):
             address       = address,
             permissions   = permissions,
         )
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="CREATE",
+            module="Managers",
+            source="Admin",
+            comment=f"Manager '{full_name}' created successfully."
+        )
         messages.success(request, f'Manager "{full_name}" created successfully.')
         return redirect('managers_list')
 
@@ -213,7 +304,13 @@ def update_manager(request, manager_id):
         manager.date_of_birth = date_of_birth
         manager.permissions   = permissions
         manager.save()
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="UPDATE",
+            module="Managers",
+            source="Admin",
+            comment=f"Manager '{manager.full_name}' updated successfully."
+        )
         messages.success(request, f'Manager "{full_name}" updated successfully.')
         return redirect('managers_list')
 
@@ -225,6 +322,13 @@ def delete_manager(request, manager_id):
     manager.is_active = False
     manager.status    = 'inactive'
     manager.save()
+    log_activity(
+        actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+        action="DELETE",
+        module="Managers",
+        source="Admin",
+        comment=f"Manager '{manager.full_name}' deactivated."
+    )
     messages.success(request, f'Manager "{manager.full_name}" has been removed.')
     return redirect('managers_list')
 
@@ -282,7 +386,13 @@ def add_service_centre(request):
             address             = address,
             pincode             = pincode,
         )
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="CREATE",
+            module="Service Centres",
+            source="Admin",
+            comment=f"Service Centre '{service_centre_name}' created successfully."
+        )
         messages.success(request, f'Service centre created successfully. Username: {username}')
         return redirect('service_centres_list')
 
@@ -321,7 +431,13 @@ def update_service_centre(request, centre_id):
         centre.address             = address
         centre.status              = status
         centre.save()
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="UPDATE",
+            module="Service Centres",
+            source="Admin",
+            comment=f"Service Centre '{centre.service_centre_name}' updated successfully."
+        )
         messages.success(request, 'Service centre updated successfully.')
         return redirect('admin_view_service_centre', centre_id=centre_id)
 
@@ -333,6 +449,13 @@ def delete_service_centre(request, centre_id):
     centre.is_active = False
     centre.status    = 'inactive'
     centre.save()
+    log_activity(
+        actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+        action="DELETE",
+        module="Service Centres",
+        source="Admin",
+        comment=f"Service Centre '{centre.service_centre_name}' deactivated."
+    )
     messages.success(request, f'Service centre "{centre.service_centre_name}" has been removed.')
     return redirect('service_centres_list')
 
@@ -377,7 +500,13 @@ def add_category(request):
             category_code=category_code,
             status=status,
         )
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="CREATE",
+            module="Categories",
+            source="Admin",
+            comment=f"Category '{category_name}' created successfully. Code: {category_code}"
+        )
         messages.success(request, f'Category "{category_name}" created. Code: {category_code}')
         return redirect('categories_list')
 
@@ -404,7 +533,13 @@ def update_category(request, category_id):
         category.category_name = category_name
         category.status        = status
         category.save()
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="UPDATE",
+            module="Categories",
+            source="Admin",
+            comment=f"Category '{category.category_name}' updated successfully."
+        )
         messages.success(request, 'Category updated successfully.')
         return redirect('categories_list')
 
@@ -413,8 +548,18 @@ def update_category(request, category_id):
 
 def delete_category(request, category_id):
     category = get_object_or_404(Category_db, id=category_id)
+    category_name = category.category_name
     category.delete()
-    messages.success(request, f'Category "{category.category_name}" has been deleted.')
+
+    log_activity(
+        actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+        action="DELETE",
+        module="Categories",
+        source="Admin",
+        comment=f"Category '{category_name}' deleted successfully."
+    )
+
+    messages.success(request, f'Category "{category_name}" has been deleted.')
     return redirect('categories_list')
 
 
@@ -452,7 +597,13 @@ def add_service(request):
             service_price=service_price, estimated_time=estimated_time,
             service_description=service_description,
         )
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="CREATE",
+            module="Services",
+            source="Admin",
+            comment=f"Service '{service_name}' created successfully."
+        )
         messages.success(request, 'Service created successfully.')
         return redirect('services_list')
 
@@ -489,7 +640,13 @@ def update_service(request, service_id):
         service.service_description = service_description
         service.status              = status
         service.save()
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="UPDATE",
+            module="Services",
+            source="Admin",
+            comment=f"Service '{service.service_name}' updated successfully."
+        )
         messages.success(request, 'Service updated successfully.')
         return redirect('services_list')
 
@@ -498,8 +655,18 @@ def update_service(request, service_id):
 
 def delete_service(request, service_id):
     service = get_object_or_404(Service_db, id=service_id)
+    service_name = service.get_service_name_display()
     service.delete()
-    messages.success(request, f'Service "{service.get_service_name_display()}" has been deleted.')
+
+    log_activity(
+        actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+        action="DELETE",
+        module="Services",
+        source="Admin",
+        comment=f"Service '{service_name}' deleted successfully."
+    )
+
+    messages.success(request, f'Service "{service_name}" has been deleted.')
     return redirect('services_list')
 
 
@@ -567,7 +734,13 @@ def add_store(request):
             pincode=pincode,
             status='active', is_active=True,
         )
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="CREATE",
+            module="Stores",
+            source="Admin",
+            comment=f"Store '{store_name}' created successfully."
+        )
         messages.success(request, f'Store "{store_name}" created successfully. Username: {username}')
         return redirect('stores_list')
 
@@ -604,6 +777,13 @@ def update_store(request, store_id):
         store.pincode         = pincode
         store.status          = status
         store.save()
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="UPDATE",
+            module="Stores",
+            source="Admin",
+            comment=f"Store '{store.store_name}' updated successfully."
+        )
 
         messages.success(request, f'Store "{store_name}" updated successfully.')
         return redirect('stores_list')
@@ -653,6 +833,13 @@ def admin_store_detail(request, store_id):
         store.pincode         = request.POST.get('pincode', '').strip() or None
         store.status          = request.POST.get('status', store.status)
         store.save()
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="UPDATE",
+            module="Stores",
+            source="Admin",
+            comment=f"Store '{store.store_name}' updated successfully."
+        )
         messages.success(request, f'Store "{store.store_name}" updated successfully.')
         return redirect('admin_store_detail', store_id=store.id)
 
@@ -672,7 +859,17 @@ def admin_store_detail(request, store_id):
 
 def delete_store(request, store_id):
     store = get_object_or_404(Store_db, id=store_id)
+    store_name = store.store_name
     store.delete()
+
+    log_activity(
+        actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+        action="DELETE",
+        module="Stores",
+        source="Admin",
+        comment=f"Store '{store_name}' deleted successfully."
+    )
+
     messages.success(request, 'Store deleted successfully.')
     return redirect('stores_list')
 
@@ -803,7 +1000,13 @@ def add_collection_point(request):
 
         qr_file = _make_cp_qr_image(cp_code)
         cp.qr_code.save(f"qr_{cp_code}.png", qr_file, save=True)
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="CREATE",
+            module="Collection Points",
+            source="Admin",
+            comment=f"Collection Point '{collection_point_name}' created successfully. Code: {cp_code}"
+        )
         messages.success(
             request,
             f'Collection point "{collection_point_name}" created. Code: {cp_code} | Username: {username}'
@@ -851,6 +1054,13 @@ def update_collection_point(request, cp_id):
         cp.store                 = get_object_or_404(Store_db, id=store_id) if store_id else None
         cp.service_centre        = get_object_or_404(ServiceCentre_db, id=service_centre_id) if service_centre_id else None
         cp.save()
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="UPDATE",
+            module="Collection Points",
+            source="Admin",
+            comment=f"Collection Point '{cp.collection_point_name}' updated successfully."
+        )
 
         messages.success(request, f'Collection point "{collection_point_name}" updated successfully.')
         return redirect('collection_points_list')
@@ -898,6 +1108,13 @@ def admin_cp_detail(request, cp_id):
         cp.pincode               = request.POST.get('pincode', '').strip() or None
         cp.status                = request.POST.get('status', cp.status)
         cp.save()
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="UPDATE",
+            module="Collection Points",
+            source="Admin",
+            comment=f"Collection Point '{cp.collection_point_name}' updated successfully."
+        )
         messages.success(request, f'Collection point "{cp.collection_point_name}" updated successfully.')
         return redirect('admin_cp_detail', cp_id=cp.id)
 
@@ -918,6 +1135,13 @@ def delete_collection_point(request, cp_id):
     cp.is_active = False
     cp.status    = 'inactive'
     cp.save()
+    log_activity(
+        actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+        action="DELETE",
+        module="Collection Points",
+        source="Admin",
+        comment=f"Collection Point '{cp.collection_point_name}' deactivated."
+    )
     messages.success(request, f'Collection point "{cp.collection_point_name}" has been removed.')
     return redirect('collection_points_list')
 
@@ -1108,7 +1332,13 @@ def admin_scanner_new_order(request, scanner_label):
                 'Admin'
             ),
         )
-
+        log_activity(
+            actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+            action="CREATE",
+            module="Scanners",
+            source="Admin",
+            comment=f"Order '{order.order_id}' created using scanner '{scanner.scanner_label}'."
+        )
         messages.success(
             request,
             f'Order #{order.order_id} registered successfully.'
@@ -1163,6 +1393,14 @@ def bulk_create_scanners(request):
             created.append(label)
 
         if created:
+            log_activity(
+                actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+                action="CREATE",
+                module="Scanners",
+                source="Admin",
+                comment=f"{len(created)} scanner(s) created: {created[0]} to {created[-1]}."
+            )
+            
             messages.success(
                 request,
                 f'{len(created)} scanner(s) created: {created[0]} → {created[-1]}'
@@ -1188,6 +1426,13 @@ def delete_scanner(request, scanner_id):
 
     label = scanner.scanner_label
     scanner.delete()
+    log_activity(
+        actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+        action="DELETE",
+        module="Scanners",
+        source="Admin",
+        comment=f"Scanner '{label}' deleted successfully."
+    )
     messages.success(request, f'Scanner "{label}" deleted successfully.')
     return redirect('scanners_list')
 
@@ -1200,6 +1445,13 @@ def reset_scanner(request, scanner_id):
         return redirect('scanners_list')
 
     scanner.reset()
+    log_activity(
+        actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
+        action="RESET",
+        module="Scanners",
+        source="Admin",
+        comment=f"Scanner '{scanner.scanner_label}' reset and made available for reuse."
+    )
     messages.success(
         request,
         f'Scanner "{scanner.scanner_label}" reset and is now available for reuse.'
@@ -2310,6 +2562,16 @@ def approve_review(request, review_id):
     review        = get_object_or_404(ServiceOrderReview_db, id=review_id)
     review.status = 'active'
     review.save()
+    log_activity(
+        actor_name=request.user.get_username(),
+        action="UPDATE",
+        module="Reviews",
+        source="Admin",
+        comment=(
+            f"Review #{review.id} by "
+            f"'{review.customer.customer_name}' approved."
+        )
+    )
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({'success': True, 'status': 'active'})
     return redirect('customer_review')
@@ -2321,6 +2583,16 @@ def reject_review(request, review_id):
     review        = get_object_or_404(ServiceOrderReview_db, id=review_id)
     review.status = 'hidden'
     review.save()
+    log_activity(
+        actor_name=request.user.get_username(),
+        action="UPDATE",
+        module="Reviews",
+        source="Admin",
+        comment=(
+            f"Review #{review.id} by "
+            f"'{review.customer.customer_name}' rejected and hidden."
+        )
+    )
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({'success': True, 'status': 'hidden'})
     return redirect('customer_review')
@@ -2331,6 +2603,16 @@ def reject_review(request, review_id):
 def delete_review(request, review_id):
     review = get_object_or_404(ServiceOrderReview_db, id=review_id)
     review.delete()
+    log_activity(
+        actor_name=request.user.get_username(),
+        action="DELETE",
+        module="Reviews",
+        source="Admin",
+        comment=(
+            f"Review #{review.id} by "
+            f"'{review.customer.customer_name}' deleted."
+        )
+    )
     return redirect('customer_review')
 
 
@@ -2377,6 +2659,16 @@ def support_update_status(request):
     msg = get_object_or_404(SupportMessage_db, id=message_id)
     msg.status = status
     msg.save()
+    log_activity(
+        actor_name=request.user.get_username(),
+        action="UPDATE",
+        module="Support Messages",
+        source="Admin",
+        comment=(
+            f"Support message from '{msg.name}' "
+            f"status updated to '{status}'."
+        )
+    )
 
     label_map = {'new': 'New', 'in_progress': 'In Progress', 'resolved': 'Resolved'}
     request.session['saved_message'] = f'Status updated to "{label_map[status]}" for {msg.name}.'
@@ -2390,6 +2682,13 @@ def support_delete_message(request):
     msg = get_object_or_404(SupportMessage_db, id=message_id)
     name = msg.name
     msg.delete()
+    log_activity(
+        actor_name=request.user.get_username(),
+        action="DELETE",
+        module="Support Messages",
+        source="Admin",
+        comment=f"Support message from '{name}' deleted."
+    )
     request.session['saved_message'] = f'Message from "{name}" deleted.'
     return redirect('admin_support_messages')
 
@@ -2436,6 +2735,16 @@ def enquiry_update_status(request):
     enq = get_object_or_404(ContactEnquiry_db, id=enquiry_id)
     enq.status = status
     enq.save()
+    log_activity(
+        actor_name=request.user.get_username(),
+        action="UPDATE",
+        module="Enquiries",
+        source="Admin",
+        comment=(
+            f"Enquiry from '{enq.name}' status "
+            f"updated to '{status}'."
+        )
+    )
 
     label_map = {'new': 'New', 'in_progress': 'In Progress', 'resolved': 'Resolved'}
     request.session['saved_message'] = f'Status updated to "{label_map[status]}" for {enq.name}.'
@@ -2448,6 +2757,13 @@ def enquiry_delete(request):
     enq = get_object_or_404(ContactEnquiry_db, id=request.POST.get('enquiry_id'))
     name = enq.name
     enq.delete()
+    log_activity(
+        actor_name=request.user.get_username(),
+        action="DELETE",
+        module="Enquiries",
+        source="Admin",
+        comment=f"Enquiry from '{name}' deleted."
+    )
     request.session['saved_message'] = f'Enquiry from "{name}" deleted.'
     return redirect('admin_enquiries')
 
@@ -2541,7 +2857,13 @@ def admin_order_detail(request, pk):
                 ),
                 updated_by=admin_name,
             )
-
+            log_activity(
+                actor_name=admin_name,
+                action="UPDATE",
+                module="Orders",
+                source="Admin",
+                comment=f"Order #{order.order_id} finalized and marked as Delivered."
+            )
             messages.success(
                 request,
                 f'Order #{order.order_id} finalized successfully.'
@@ -2616,6 +2938,13 @@ def admin_order_detail(request, pk):
                 payment_status=order.payment_status,
                 note=note or f'Order status changed to {order.order_status}.',
                 updated_by=admin_name,
+            )
+            log_activity(
+                actor_name=admin_name,
+                action="UPDATE",
+                module="Orders",
+                source="Admin",
+                comment=f"Order #{order.order_id} status changed to {order.order_status}."
             )
 
             messages.success(
@@ -2803,6 +3132,16 @@ def admin_call_customer(request, pk):
         note=f'Customer call status: {call_status}.',
         updated_by=called_by,
     )
+    log_activity(
+        actor_name=called_by,
+        action="UPDATE",
+        module="Orders",
+        source="Admin",
+        comment=(
+            f"Customer call status for order "
+            f"#{order.order_id} marked as {call_status}."
+        )
+    )
 
     messages.success(
         request,
@@ -2989,6 +3328,17 @@ def admin_record_payment(request, pk):
         note=' '.join(note_parts),
         updated_by=paid_by,
     )
+    log_activity(
+        actor_name=paid_by,
+        action="UPDATE",
+        module="Payments",
+        source="Admin",
+        comment=(
+            f"Payment of ₹{payment_amount} recorded for "
+            f"order #{order.order_id} via {payment_method.upper()} "
+            f"({payment_type} payment)."
+        )
+    )
 
     messages.success(
         request,
@@ -3085,7 +3435,13 @@ def admin_approve_order(request, pk):
         ),
         updated_by=admin_name,
     )
-
+    log_activity(
+        actor_name=admin_name,
+        action="UPDATE",
+        module="Orders",
+        source="Admin",
+        comment=f"Order #{order.order_id} approved by Admin. Status changed to verified."
+    )
     messages.success(
         request,
         f'Order #{order.order_id} approved successfully. '
@@ -3190,6 +3546,16 @@ def process_refund(request, pk):
             'manager_name',
             'Admin'
         ),
+    )
+    log_activity(
+        actor_name=request.session.get('manager_name', 'Admin'),
+        action="UPDATE",
+        module="Orders",
+        source="Admin",
+        comment=(
+            f"Refund of ₹{refund_amount} processed for "
+            f"order #{order.order_id} via {refund_payment_method}."
+        )
     )
 
     messages.success(
@@ -3319,6 +3685,16 @@ def admin_update_order_status(request, pk):
             'manager_name',
             'Admin'
         ),
+    )
+    log_activity(
+        actor_name=request.session.get('manager_name', 'Admin'),
+        action="UPDATE",
+        module="Orders",
+        source="Admin",
+        comment=(
+            f"Order #{order.order_id} status changed "
+            f"to {order.order_status} by Admin."
+        )
     )
 
     messages.success(

@@ -103,9 +103,9 @@
 
                 <div class="menu-item dropdown">
                     <a href="#" data-bs-toggle="dropdown" data-display="static" class="menu-link">
-                        <div class="menu-img online">
-                            <img src="{% static 'sc/images/user.jpg' %}" alt="" class="ms-100 mh-100 rounded-circle">
-                        </div>
+                        <div class="menu-img online rounded-circle d-flex align-items-center justify-content-center">
+    <i class="fa-solid fa-user" style="font-size: 14px;"></i>
+</div>
                         <div class="menu-text">{{ request.session.owner_name|default:"Store Owner" }}</div>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end me-lg-3">

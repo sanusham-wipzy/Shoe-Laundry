@@ -11,7 +11,7 @@ from decimal import Decimal
 import json, csv
 
 from app.models import *
-
+from app.utils import log_activity
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -66,32 +66,86 @@ CHART_COLORS = [
 
 
 # ─── Login / Logout ───────────────────────────────────────────────────────────
-
 def sc_login(request):
     if request.session.get('sc_logged_in'):
         return redirect('sc_home')
+
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '').strip()
+
         try:
-            sc = ServiceCentre_db.objects.get(username=username, is_active=True)
+            sc = ServiceCentre_db.objects.get(
+                username=username,
+                is_active=True
+            )
         except ServiceCentre_db.DoesNotExist:
-            return render(request, 'servicecentre/sc_login.html', {'error': True})
+            return render(
+                request,
+                'servicecentre/sc_login.html',
+                {'error': True}
+            )
+
         if sc.password != password:
-            return render(request, 'servicecentre/sc_login.html', {'error': True})
+            return render(
+                request,
+                'servicecentre/sc_login.html',
+                {'error': True}
+            )
+
         if sc.status != 'active':
-            return render(request, 'servicecentre/sc_login.html', {'inactive': True})
+            return render(
+                request,
+                'servicecentre/sc_login.html',
+                {'inactive': True}
+            )
+
+        # Login session
         request.session['sc_logged_in'] = True
-        request.session['sc_id']        = sc.id
-        request.session['sc_name']      = sc.service_centre_name or sc.service_centre_code
-        request.session['sc_username']  = sc.username
+        request.session['sc_id'] = sc.id
+        request.session['sc_name'] = (
+            sc.service_centre_name or sc.service_centre_code
+        )
+        request.session['sc_username'] = sc.username
+
+        # Activity Log
+        log_activity(
+            actor_name=sc.service_centre_name or sc.username,
+            action='LOGIN',
+            module='Service Centre',
+            source="SC",
+            comment=f"Service Centre '{sc.service_centre_name or sc.service_centre_code}' logged in successfully."
+        )
+
         return redirect('sc_home')
+
     return render(request, 'servicecentre/sc_login.html')
 
 
 def sc_logout(request):
-    for key in ['sc_logged_in', 'sc_id', 'sc_name', 'sc_username']:
+    # Get Service Centre details before clearing the session
+    sc_name = request.session.get('sc_name', 'Service Centre')
+    sc_username = request.session.get('sc_username', '')
+
+    # Activity Log
+    if request.session.get('sc_logged_in'):
+        log_activity(
+            actor_name=sc_name or sc_username,
+            action='LOGOUT',
+            module='Service Centre',
+            source="SC",
+            comment=f"Service Centre '{sc_name}' logged out successfully."
+        )
+
+    # Clear session
+    for key in [
+        'sc_logged_in',
+        'sc_id',
+        'sc_name',
+        'sc_username'
+    ]:
         request.session.pop(key, None)
+
     return redirect('sc_login')
 
 
@@ -1194,7 +1248,19 @@ def sc_order_detail(request, pk):
                     'Service Centre'
                 ),
             )
-
+            log_activity(
+                actor_name=request.session.get(
+                    'sc_name', 'Service Centre'
+                ),
+                action="UPDATE",
+                module="Orders",
+                source="SC",
+                comment=(
+                    f"Service Centre updated Order {order.order_id}. "
+                    f"Service Stage: {sc_status}. "
+                    f"Note: {note or 'No additional note'}."
+                )
+            )
             status_map = {
                 'pending': 'Pending',
                 'received': 'Pending',
@@ -1243,7 +1309,20 @@ def sc_order_detail(request, pk):
                         'Service Centre'
                     ),
                 )
-
+                log_activity(
+                    actor_name=request.session.get(
+                        'sc_name', 'Service Centre'
+                    ),
+                    action="UPDATE",
+                    module="Orders",
+                    source="SC",
+                    comment=(
+                        f"Service Centre marked Order {order.order_id} "
+                        f"as ready for delivery and requested Admin "
+                        f"to collect the remaining payment. "
+                        f"Balance due: {order.balance_due}."
+                    )
+                )
                 messages.success(
                     request,
                     'Work completed. Final-payment request has been sent to Admin.'
@@ -1281,7 +1360,19 @@ def sc_order_detail(request, pk):
                         'Service Centre'
                     ),
                 )
-
+                log_activity(
+                    actor_name=request.session.get(
+                        'sc_name', 'Service Centre'
+                    ),
+                    action="UPDATE",
+                    module="Orders",
+                    source="SC",
+                    comment=(
+                        f"Scanner tag {label} reset for "
+                        f"Order {order.order_id}. "
+                        f"Scanner is now available for reuse."
+                    )
+                )
                 messages.success(
                     request,
                     'Scanner tag reset successfully.'
@@ -1313,7 +1404,18 @@ def sc_order_detail(request, pk):
                         'Service Centre'
                     ),
                 )
-
+                log_activity(
+                    actor_name=request.session.get(
+                        'sc_name', 'Service Centre'
+                    ),
+                    action="CREATE",
+                    module="Orders",
+                    source="SC",
+                    comment=(
+                        f"Call status '{call_status}' logged for "
+                        f"Order {order.order_id} by Service Centre."
+                    )
+                )
                 messages.success(
                     request,
                     'Call status logged successfully.'
@@ -1668,6 +1770,18 @@ def sc_profile(request):
             sc.pincode             = request.POST.get('pincode',             sc.pincode or '').strip() or None
             sc.address             = request.POST.get('address',             sc.address or '').strip()
             sc.save()
+            log_activity(
+                actor_name=request.session.get(
+                    'sc_name', 'Service Centre'
+                ),
+                action="UPDATE",
+                module="Profile",
+                source="SC",
+                comment=(
+                    f"Service Centre profile updated: "
+                    f"{sc.service_centre_name or sc.service_centre_code}."
+                )
+            )
             request.session['sc_name'] = sc.service_centre_name or sc.service_centre_code
             messages.success(request, 'Profile updated successfully.')
 
@@ -1685,6 +1799,15 @@ def sc_profile(request):
             else:
                 sc.password = new_pw
                 sc.save()
+                log_activity(
+                    actor_name=request.session.get(
+                        'sc_name', 'Service Centre'
+                    ),
+                    action="UPDATE",
+                    module="Profile",
+                    source="SC",
+                    comment="Service Centre password changed successfully."
+                )
                 messages.success(request, 'Password changed successfully.')
 
         return redirect('sc_profile')

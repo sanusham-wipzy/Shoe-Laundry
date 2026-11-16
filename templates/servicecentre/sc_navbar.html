@@ -74,12 +74,7 @@
                         <span class="bar"></span>
                     </button>
                 </div>
-               <a href="{% url 'sc_home' %}" class="brand-logo">
-    <img src="{% static 'admin/images/KLINXIE-logo.png' %}"
-         class="invert-dark"
-         alt="Logo"
-         height="40">
-</a>
+
             </div>
             <!-- END brand -->
 
@@ -106,9 +101,9 @@
                 <!-- ── Profile Dropdown ─────────────────────────── -->
                 <div class="menu-item dropdown">
                     <a href="#" data-bs-toggle="dropdown" data-display="static" class="menu-link">
-                        <div class="menu-img online">
-                            <img src="{% static 'sc/images/user.jpg' %}" alt="" class="ms-100 mh-100 rounded-circle">
-                        </div>
+                       <div class="menu-img online rounded-circle d-flex align-items-center justify-content-center">
+    <i class="fa-solid fa-user" style="font-size: 14px;"></i>
+</div>
                         <div class="menu-text">{{ request.session.sc_name|default:"Service Centre" }}</div>
                     </a>
 
