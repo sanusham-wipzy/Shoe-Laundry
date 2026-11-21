@@ -1,6 +1,6 @@
 @use "sass:math";
 :root {
-    --theme-color: #8CC63F;
+    --theme-color: #3F9B59;
     --theme-color2: #2946B8;
     --title-color: #00151D;
     --body-color: #788094;
@@ -12,7 +12,7 @@
     --white-color: #ffffff;
     --light-color: #bdbdbd;
     --yellow-color: #FFB539;
-    --success-color: #28a745;
+    --success-color: #3F9B59;
     --error-color: #dc3545;
     --th-border-color: #D8DDE1;
     --title-font: 'Archivo', sans-serif;

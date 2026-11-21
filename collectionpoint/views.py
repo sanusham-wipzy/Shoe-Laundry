@@ -570,15 +570,35 @@ def cp_qr_new_order(request, cp_code):
             Service_db.objects
             .filter(
                 id__in=service_ids,
-                status=True
+                status=True,
+                category__category_name=product_type
             )
+            .select_related('category')
         )
 
-        if not selected_services.exists():
+        # Validate all submitted service IDs
+        valid_service_ids = set(
+            selected_services.values_list('id', flat=True)
+        )
+
+        submitted_service_ids = set()
+
+        try:
+            submitted_service_ids = {
+                int(service_id)
+                for service_id in service_ids
+            }
+        except (ValueError, TypeError):
+            submitted_service_ids = set()
+
+        if (
+            not selected_services.exists()
+            or valid_service_ids != submitted_service_ids
+        ):
 
             messages.error(
                 request,
-                'Selected service is not available.'
+                'Please select valid services from the selected category only.'
             )
 
             return render(

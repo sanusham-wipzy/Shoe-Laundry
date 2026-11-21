@@ -8,6 +8,9 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1, maximum-scale=1">
 
+    <link rel="icon"
+          type="image/png"
+          href="{% static 'admin/images/KLINXIE-logo.png' %}">
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -361,12 +364,10 @@
         }
 
         /* PAYMENT */
-
         .payment-methods {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
             margin-bottom: 15px;
         }
 
@@ -766,13 +767,20 @@
         @media(max-width: 520px) {
 
             .payment-methods {
-                grid-template-columns: 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
             .row2 {
                 grid-template-columns: 1fr 1fr;
             }
         }
+        .service-option {
+    display: none;
+}
+
+.service-option.show {
+    display: block;
+}
     </style>
 </head>
 
@@ -1060,29 +1068,24 @@
             <span class="required">*</span>
         </label>
 
-        <select
-            name="product_type"
-            required>
+       <select
+    name="product_type"
+    id="product-type"
+    required
+>
+    <option value="">Select category...</option>
 
-            <option value="">
-                Select category...
-            </option>
-
-            {% for category in categories %}
-
-                <option
-                    value="{{ category.category_name }}"
-                    {% if form_data.product_type == category.category_name %}
-                        selected
-                    {% endif %}>
-
-                    {{ category.category_name }}
-
-                </option>
-
-            {% endfor %}
-
-        </select>
+    {% for category in categories %}
+        <option
+            value="{{ category.category_name }}"
+            {% if form_data.product_type == category.category_name %}
+                selected
+            {% endif %}
+        >
+            {{ category.category_name }}
+        </option>
+    {% endfor %}
+</select>
 
     </div>
 
@@ -1171,36 +1174,34 @@
     <div class="service-grid">
 
         {% for service in services %}
+    <div
+        class="service-option"
+        data-category="{{ service.category.category_name }}"
+    >
+        <input
+            type="checkbox"
+            class="service-item"
+            name="service_id"
+            id="service-{{ service.id }}"
+            value="{{ service.id }}"
+            data-price="{{ service.service_price }}"
+            onchange="calculateTotal()"
+        >
 
-            <div>
+        <label
+            class="service-label"
+            for="service-{{ service.id }}"
+        >
+            <span class="svc-name">
+                {{ service.get_service_name_display }}
+            </span>
 
-                <input
-                    type="checkbox"
-                    class="service-item"
-                    name="service_id"
-                    id="service-{{ service.id }}"
-                    value="{{ service.id }}"
-                    data-price="{{ service.service_price }}"
-                    onchange="calculateTotal()">
-
-
-                <label
-                    class="service-label"
-                    for="service-{{ service.id }}">
-
-                    <span class="svc-name">
-                        {{ service.get_service_name_display }}
-                    </span>
-
-                    <span class="svc-price">
-                        ₹{{ service.service_price }}
-                    </span>
-
-                </label>
-
-            </div>
-
-        {% endfor %}
+            <span class="svc-price">
+                ₹{{ service.service_price }}
+            </span>
+        </label>
+    </div>
+{% endfor %}
 
     </div>
 
@@ -1559,23 +1560,7 @@
         </div>
 
 
-        <div
-            class="payment-method cash"
-            id="cod-method"
-            onclick="setPaymentMethod('cash_on_delivery')">
-
-            <i class="fa fa-truck"></i>
-
-            <strong>
-                Cash on Delivery
-            </strong>
-
-            <small>
-                Pay on delivery
-            </small>
-
-        </div>
-
+        
 
     </div>
 
@@ -1776,6 +1761,30 @@
 
 <script>
 
+function filterServices(clearSelection = false) {
+    const categorySelect = document.getElementById('product-type');
+    const selectedCategory = categorySelect.value;
+
+    const serviceOptions = document.querySelectorAll('.service-option');
+
+    serviceOptions.forEach(option => {
+        const serviceCategory = option.dataset.category;
+        const checkbox = option.querySelector('.service-item');
+
+        if (selectedCategory && serviceCategory === selectedCategory) {
+            option.classList.add('show');
+        } else {
+            option.classList.remove('show');
+
+            if (clearSelection && checkbox) {
+                checkbox.checked = false;
+            }
+        }
+    });
+
+    calculateTotal();
+}
+
 const RAZORPAY_KEY =
     "{{ razorpay_key }}";
 
@@ -1936,12 +1945,7 @@ function setPaymentMethod(method) {
         );
 
 
-    document
-        .getElementById("cod-method")
-        .classList.toggle(
-            "active",
-            method === "cash_on_delivery"
-        );
+  
 
 
     const online =
@@ -1998,21 +2002,7 @@ function setPaymentMethod(method) {
     }
 
 
-    if (method === "cash_on_delivery") {
-
-        document.getElementById(
-            "cash-title"
-        ).textContent =
-            "Cash on Delivery";
-
-
-        document.getElementById(
-            "cash-description"
-        ).textContent =
-            "Order will be created as pending. " +
-            "Cash will be collected when the order is delivered.";
-
-    }
+    
 
 
     const button =
@@ -2948,19 +2938,21 @@ document.addEventListener(
 
         {% endfor %}
 
-
         {% if form_data.delivery_type == "home" %}
-
             setDelivery("home");
-
         {% endif %}
 
+        const categorySelect =
+            document.getElementById('product-type');
 
-        calculateTotal();
+        categorySelect.addEventListener('change', function() {
+            filterServices(true);
+        });
+
+        filterServices(false);
 
     }
 );
-
 </script>
 
 </body>

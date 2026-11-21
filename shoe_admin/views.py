@@ -3774,7 +3774,7 @@ def admin_notifications_poll(request):
             'title':    title,
             'body':     body,
             'time':     log.created_at.isoformat(),
-            'order_id': log.order.order_id,
+            'order_id': log.order.pk,
         })
 
     # ── SC Status Updates — these are always from service centre, keep all ─
@@ -3796,7 +3796,7 @@ def admin_notifications_poll(request):
                 f'{update.updated_by}'
             ),
             'time':     update.created_at.isoformat(),
-            'order_id': update.order.order_id,
+            'order_id': update.order.pk,
         })
 
     notifications.sort(key=lambda x: x['time'], reverse=True)
@@ -3881,7 +3881,7 @@ def admin_notifications_stream(request):
                         f'{update.updated_by}'
                     ),
                     'time':     update.created_at.isoformat(),
-                    'order_id': update.order.order_id,
+                    'order_id': update.order.pk,
                 })
 
             # ── Send all new notifications ────────────────────────────────

@@ -62,10 +62,7 @@ def qr_redirect(request):
 
     if scanner:
         if scanner.current_order:
-            return redirect(
-                'order_detail',
-                order_id=scanner.current_order.order_id
-            )
+            return redirect('index')
 
         return redirect(
             'qr_customer_order',
@@ -110,10 +107,7 @@ def qr_customer_order(request, scanner_label):
 
     # Scanner already linked to an active order
     if scanner.current_order:
-        return redirect(
-            'order_detail',
-            order_id=scanner.current_order.order_id
-        )
+         return redirect('index')
 
     # =========================================================
     # FORM DATA
@@ -1015,6 +1009,8 @@ def qr_customer_order(request, scanner_label):
         # =====================================================
         # SUCCESS PAGE
         # =====================================================
+        authorize_order_session(request, order)
+
         return redirect(
             'order_detail',
             order_id=order.order_id
@@ -1075,6 +1071,18 @@ def build_steps(order):
             state = 'pending'
         steps.append({'label': label, 'state': state})
     return steps
+
+def authorize_order_session(request, order):
+    authorized_orders = request.session.get(
+        'authorized_order_ids',
+        []
+    )
+
+    if order.order_id not in authorized_orders:
+        authorized_orders.append(order.order_id)
+
+    request.session['authorized_order_ids'] = authorized_orders[-20:]
+    request.session.modified = True
 
 
 # ── 1. INDEX / TRACK ORDER ────────────────────────────────────────────────────
@@ -1190,7 +1198,8 @@ def index(request):
             # -------------------------------------------------
 
             else:
-
+                authorize_order_session(request, order)
+                
                 return redirect(
                     'order_detail',
                     order_id=order.order_id
@@ -1221,9 +1230,28 @@ def index(request):
 def order_detail(request, order_id):
     order = ServiceOrder_db.objects.filter(
         order_id=order_id
-    ).select_related('customer', 'store', 'collection_point', 'service__category').first()
+    ).select_related(
+        'customer',
+        'store',
+        'collection_point',
+        'service__category'
+    ).first()
 
     if not order:
+        messages.error(request, 'Order not found.')
+        return redirect('index')
+
+    # SECURITY CHECK
+    authorized_orders = request.session.get(
+        'authorized_order_ids',
+        []
+    )
+
+    if order.order_id not in authorized_orders:
+        messages.error(
+            request,
+            'Please verify your Order ID and Mobile Number first.'
+        )
         return redirect('index')
 
     customer = order.customer
