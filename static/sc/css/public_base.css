@@ -23,11 +23,11 @@
     --primary: #1684d8;
     --primary-hover: #0871bd;
 
-    --accent: #8bd438;
-    --accent-hover: #6faf20;
+    --accent: #3F9B59;
+    --accent-hover: 3F9B59;
 
-    --klin-green: #8bd438;
-    --klin-green-dark: #6faf20;
+    --klin-green: #3F9B59;
+    --klin-green-dark: 3F9B59;
     --klin-green-light: #eef9df;
 
     --klin-blue: #1684d8;
@@ -499,7 +499,7 @@ select {
 .sl-topbar-left i {
 
     color:
-        #8bd438 !important;
+        #3F9B59 !important;
 
     margin-right:
         7px;
@@ -541,7 +541,7 @@ select {
         center;
 
     color:
-        #8bd438;
+        #3F9B59;
 
     font-size:
         15px;
@@ -750,7 +750,7 @@ select {
         auto;
 
     background:
-        #8bd438 !important;
+        #3F9B59 !important;
 
     border-radius:
         2px;
@@ -768,7 +768,7 @@ select {
 .sl-nav-links a.active {
 
     color:
-        #6faf20 !important;
+        3F9B59 !important;
 }
 
 
@@ -811,7 +811,7 @@ select {
         0 24px;
 
     background:
-        #8bd438 !important;
+        #3F9B59 !important;
 
     color:
         #ffffff !important;
@@ -848,7 +848,7 @@ select {
 .sl-track-btn:hover {
 
     background:
-        #6faf20 !important;
+        3F9B59 !important;
 
     color:
         #ffffff !important;
@@ -900,7 +900,7 @@ select {
         2px;
 
     background:
-        #8bd438 !important;
+        #3F9B59 !important;
 
     color:
         #ffffff !important;
@@ -916,7 +916,7 @@ select {
 .sl-menu-btn:hover {
 
     background:
-        #6faf20 !important;
+        3F9B59 !important;
 }
 
 
@@ -983,7 +983,7 @@ select {
 .sl-mobile-menu a.active {
 
     color:
-        #6faf20 !important;
+        3F9B59 !important;
 
     background:
         #eef9df;
@@ -1005,7 +1005,7 @@ select {
         2px;
 
     background:
-        #8bd438 !important;
+        #3F9B59 !important;
 
     color:
         #ffffff !important;
@@ -1018,7 +1018,7 @@ select {
 .sl-mobile-menu .mobile-track:hover {
 
     background:
-        #6faf20 !important;
+        3F9B59 !important;
 
     color:
         #ffffff !important;
@@ -1071,7 +1071,7 @@ select {
 .page-hero h1 .accent {
 
     color:
-        #6faf20;
+        3F9B59;
 }
 
 
@@ -1140,7 +1140,7 @@ select {
 .about-hero h1 .accent {
 
     color:
-        #6faf20 !important;
+        3F9B59 !important;
 }
 
 
@@ -1214,7 +1214,7 @@ select {
 .story-card h2 span {
 
     color:
-        #6faf20 !important;
+        3F9B59 !important;
 }
 
 
@@ -1327,7 +1327,7 @@ select {
         ) !important;
 
     color:
-        #6faf20 !important;
+        3F9B59 !important;
 
     font-size:
         24px;
@@ -1337,7 +1337,7 @@ select {
 .value-icon i {
 
     color:
-        #6faf20 !important;
+        3F9B59 !important;
 
     font-size:
         22px;
@@ -1450,7 +1450,7 @@ select {
 .stat-box-value span {
 
     color:
-        #6faf20 !important;
+        3F9B59 !important;
 }
 
 
@@ -1498,7 +1498,7 @@ select {
         linear-gradient(
             135deg,
             #1684d8,
-            #6faf20
+            3F9B59
         ) !important;
 
     color:
@@ -1674,7 +1674,7 @@ select {
         1px solid #e4edf3;
 
     border-left:
-        3px solid #8bd438 !important;
+        3px solid #3F9B59 !important;
 
     border-radius:
         0 8px 8px 0;
@@ -1763,7 +1763,7 @@ select {
         50%;
 
     background:
-        #8bd438 !important;
+        #3F9B59 !important;
 }
 
 
@@ -1848,7 +1848,7 @@ select {
         );
 
     color:
-        #6faf20 !important;
+        3F9B59 !important;
 
     font-size:
         21px;
@@ -1941,7 +1941,7 @@ select {
         14px 28px;
 
     background:
-        #8bd438 !important;
+        #3F9B59 !important;
 
     color:
         #ffffff !important;
@@ -1963,7 +1963,7 @@ select {
 .cta-btn:hover {
 
     background:
-        #6faf20 !important;
+        3F9B59 !important;
 
     color:
         #ffffff !important;
@@ -2181,7 +2181,7 @@ select:focus {
 .sl-footer-grid > div:not(:first-child) a:hover {
 
     color:
-        #8bd438 !important;
+        #3F9B59 !important;
 
     transform:
         translateX(3px);
@@ -2197,7 +2197,7 @@ select:focus {
         6px;
 
     color:
-        #8bd438 !important;
+        #3F9B59 !important;
 }
 
 
@@ -2261,7 +2261,7 @@ select:focus {
 .sl-footer-social a:hover {
 
     background:
-        #8bd438;
+        #3F9B59;
 
     color:
         #ffffff;
@@ -2307,7 +2307,7 @@ select:focus {
 .sl-copyright span:last-child {
 
     color:
-        #8bd438 !important;
+        #3F9B59 !important;
 }
 
 
@@ -2325,7 +2325,7 @@ select:focus {
 .public-page-main a:hover {
 
     color:
-        #6faf20;
+        3F9B59;
 }
 
 
@@ -2411,7 +2411,7 @@ select:focus {
         #eef9df;
 
     color:
-        #6faf20;
+        3F9B59;
 
     font-size:
         11px;
@@ -2596,21 +2596,21 @@ select:focus {
 .sl-header .sl-nav-links a.active {
 
     color:
-        #6faf20 !important;
+        3F9B59 !important;
 }
 
 
 .sl-header .sl-nav-links a::after {
 
     background:
-        #8bd438 !important;
+        #3F9B59 !important;
 }
 
 
 .sl-header .sl-track-btn {
 
     background:
-        #8bd438 !important;
+        #3F9B59 !important;
 
     color:
         #ffffff !important;
@@ -2620,7 +2620,7 @@ select:focus {
 .sl-header .sl-track-btn:hover {
 
     background:
-        #6faf20 !important;
+        3F9B59 !important;
 
     color:
         #ffffff !important;
@@ -2993,7 +2993,7 @@ select:focus {
 ::selection {
 
     background:
-        #8bd438;
+        #3F9B59;
 
     color:
         #ffffff;
@@ -3031,7 +3031,7 @@ select:focus {
 ::-webkit-scrollbar-thumb:hover {
 
     background:
-        #6faf20;
+        3F9B59;
 }
 /* =========================================================
    FINAL KLINXIE CONSISTENCY OVERRIDES
@@ -3043,8 +3043,8 @@ select:focus {
 ========================================================= */
 
 :root {
-    --klin-button: #8bd438;
-    --klin-button-hover: #6faf20;
+    --klin-button: #3F9B59;
+    --klin-button-hover: 3F9B59;
 }
 
 
@@ -3064,10 +3064,10 @@ select:focus {
 button[type="submit"],
 input[type="submit"],
 a.btn {
-    background: #8bd438 !important;
+    background: #3F9B59 !important;
     background-image: none !important;
     color: #ffffff !important;
-    border-color: #8bd438 !important;
+    border-color: #3F9B59 !important;
 }
 
 
@@ -3087,10 +3087,10 @@ a.btn {
 button[type="submit"]:hover,
 input[type="submit"]:hover,
 a.btn:hover {
-    background: #6faf20 !important;
+    background: 3F9B59 !important;
     background-image: none !important;
     color: #ffffff !important;
-    border-color: #6faf20 !important;
+    border-color: 3F9B59 !important;
 }
 
 
@@ -3100,18 +3100,18 @@ a.btn:hover {
 
 .public-page-main .btn-primary,
 .public-page-main .btn-success {
-    background: #8bd438 !important;
+    background: #3F9B59 !important;
     background-image: none !important;
-    border-color: #8bd438 !important;
+    border-color: #3F9B59 !important;
     color: #ffffff !important;
 }
 
 
 .public-page-main .btn-primary:hover,
 .public-page-main .btn-success:hover {
-    background: #6faf20 !important;
+    background: 3F9B59 !important;
     background-image: none !important;
-    border-color: #6faf20 !important;
+    border-color: 3F9B59 !important;
     color: #ffffff !important;
 }
 
@@ -3215,19 +3215,19 @@ a.btn:hover {
 
 
 .sl-footer-grid > div:not(:first-child) a:hover {
-    color: #8bd438 !important;
+    color: #3F9B59 !important;
 }
 
 
 .sl-footer-social a:hover {
-    background: #8bd438 !important;
-    border-color: #8bd438 !important;
+    background: #3F9B59 !important;
+    border-color: #3F9B59 !important;
     color: #ffffff !important;
 }
 
 
 .sl-copyright span:last-child {
-    color: #8bd438 !important;
+    color: #3F9B59 !important;
 }
 
 
@@ -3308,4 +3308,105 @@ a.btn:hover {
 .fas {
     font-family: "Font Awesome 6 Free" !important;
     font-weight: 900 !important;
+}
+/* Contact Icons - Visible Filled Style */
+.contact-icon {
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+    background: #f1fae9 !important;
+    border: 1px solid #d7f3b8 !important;
+    border-radius: 15px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #329e65 !important;
+    box-shadow: 0 10px 25px rgba(22,116,200,0.10);
+}
+
+.contact-icon .klinixie-icon {
+    width: 24px !important;
+    height: 24px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.contact-icon .klinixie-icon svg {
+    width: 24px !important;
+    height: 24px !important;
+    display: block !important;
+    overflow: visible !important;
+    fill: none !important;
+    stroke: #329e65 !important;
+    stroke-width: 2 !important;
+}
+/* Get In Touch - Proper Spacing */
+
+.contact-card {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+}
+
+.contact-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 18px !important;
+    width: 100%;
+    padding: 20px 0 !important;
+    border-bottom: 1px solid #e8eef2;
+}
+
+.contact-item:last-child {
+    border-bottom: none;
+}
+
+.contact-icon {
+    width: 70px !important;
+    height: 70px !important;
+    min-width: 70px !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+    border-radius: 18px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.contact-item-text {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    min-width: 0;
+}
+
+.contact-item-label {
+    display: block;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.contact-item-value {
+    display: block;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.contact-item-value a {
+    color: #087bea;
+    text-decoration: none;
+}
+
+@media (max-width: 576px) {
+    .contact-item {
+        gap: 14px !important;
+        padding: 16px 0 !important;
+    }
+
+    .contact-icon {
+        width: 56px !important;
+        height: 56px !important;
+        min-width: 56px !important;
+    }
 }

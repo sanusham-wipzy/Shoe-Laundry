@@ -30,3 +30,24 @@
    static/sc/css/landing-style.css
    static/sc/css/shoe_laundry_landing.css
 
+
+
+28-11-2026
+------------
+
+.templates
+about_us.html
+index.html
+contact_us.html
+privacy_policy.html
+shipping_policy.html
+terms_and_conditions.html
+support.html
+return_refund_policy.html
+admin/admin_navbar.html  
+admin/admin_support_messages.html
+admin/admin_enquiries.html
+
+.static/sc/css/publich_base.css
+
+

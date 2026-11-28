@@ -2148,7 +2148,7 @@ function confirmSignOutNav() {
     <!-- SEARCH BOX — Phoenix structure kept, content replaced with live search -->
     <!-- SEARCH BOX — Phoenix structure kept, live search added -->
 <div class="search-box navbar-top-search-box d-none d-lg-block"
-     data-list='{"valueNames":["title"]}' style="width:25rem;">
+     style="width:25rem;">
 
   <form class="position-relative" data-bs-toggle="search" data-bs-display="static">
   <input
@@ -2729,7 +2729,12 @@ function confirmSignOutNav() {
 
         <!-- Profile Header -->
         <div class="card-body px-4 pt-4 pb-3">
-            <div class="text-center">
+            <div class="d-flex align-items-center justify-content-center gap-2">
+
+                <span class="avatar avatar-s rounded-circle bg-body-secondary d-flex align-items-center justify-content-center">
+                    <i data-feather="user" style="width:18px; height:18px;"></i>
+                </span>
+
                 <h6 class="mb-0 text-body-emphasis">
                     {% if request.user.get_full_name %}
                         {{ request.user.get_full_name }}
@@ -2737,6 +2742,7 @@ function confirmSignOutNav() {
                         {{ request.user.username }}
                     {% endif %}
                 </h6>
+
             </div>
         </div>
 
