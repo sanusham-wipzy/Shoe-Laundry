@@ -2728,23 +2728,23 @@ function confirmSignOutNav() {
     <div class="card position-relative border-0">
 
         <!-- Profile Header -->
-        <div class="card-body px-4 pt-4 pb-3">
-            <div class="d-flex align-items-center justify-content-center gap-2">
+<div class="card-body px-4 pt-4 pb-3">
+    <div class="d-flex align-items-center justify-content-center gap-2">
 
-                <span class="avatar avatar-s rounded-circle bg-body-secondary d-flex align-items-center justify-content-center">
-                    <i data-feather="user" style="width:18px; height:18px;"></i>
-                </span>
+        <span class="avatar avatar-s rounded-circle bg-body-secondary d-flex align-items-center justify-content-center">
+            <i data-feather="user" style="width:18px; height:18px;"></i>
+        </span>
 
-                <h6 class="mb-0 text-body-emphasis">
-                    {% if request.user.get_full_name %}
-                        {{ request.user.get_full_name }}
-                    {% else %}
-                        {{ request.user.username }}
-                    {% endif %}
-                </h6>
+        <h6 class="mb-0 text-body-emphasis">
+            {% if request.user.get_full_name %}
+                {{ request.user.get_full_name }}
+            {% else %}
+                {{ request.user.username }}
+            {% endif %}
+        </h6>
 
-            </div>
-        </div>
+    </div>
+</div>
 
         <!-- Dropdown Menu Items -->
         <div class="px-3 pb-3">
