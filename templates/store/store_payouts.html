@@ -1,0 +1,323 @@
+
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block title %}My Payouts{% endblock %}
+
+{% block content %}
+
+<style>
+    .payout-summary {
+        background: var(--phoenix-card-bg);
+        border: 1px solid var(--phoenix-border-color);
+        border-radius: 8px;
+        padding: 20px;
+    }
+
+    .payout-summary-label {
+        font-size: 12px;
+        color: var(--phoenix-secondary-color);
+        font-weight: 600;
+        margin-bottom: 7px;
+    }
+
+    .payout-summary-value {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--phoenix-emphasis-color);
+    }
+
+    .commission-rate {
+        background: rgba(71,149,89,.13);
+        color: #479559;
+        padding: 5px 9px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .commission-value {
+        color: #479559;
+        font-weight: 700;
+    }
+
+    .order-number {
+        color: var(--phoenix-emphasis-color);
+        font-weight: 700;
+    }
+
+    #mainTable th {
+        white-space: nowrap;
+    }
+</style>
+
+<!-- PAGE HEADER -->
+<div class="mb-3">
+
+    <ul class="breadcrumb mb-3">
+        <li class="breadcrumb-item">
+            <a href="{% url 'store_home' %}">SALES</a>
+        </li>
+
+        <li class="breadcrumb-item active">
+            PAYOUTS
+        </li>
+    </ul>
+
+    <h1 class="page-header mb-0">My Payouts</h1>
+
+    <p class="text-muted fw-semibold mb-0">
+        Commission details for your store orders and collection points
+    </p>
+
+</div>
+
+
+<!-- SUMMARY CARDS -->
+<div class="row mb-4">
+
+    <div class="col-md-6 mb-3 mb-md-0">
+
+        <div class="payout-summary shadow-sm">
+
+            <div class="payout-summary-label">
+                TOTAL COMMISSION
+            </div>
+
+            <div class="payout-summary-value">
+                ₹{{ total_commission|floatformat:2 }}
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-6">
+
+        <div class="payout-summary shadow-sm">
+
+            <div class="payout-summary-label">
+                COMMISSION ORDERS
+            </div>
+
+            <div class="payout-summary-value">
+                {{ total_orders }}
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- PAYOUT TABLE -->
+<div class="card border-0 shadow-sm">
+
+    <div class="card-body p-4">
+
+        <!-- SEARCH -->
+        <div class="d-flex flex-wrap gap-2 mb-4">
+
+            <div class="flex-fill position-relative"
+                 style="min-width:220px;">
+
+                <div class="input-group">
+
+                    <input
+                        type="text"
+                        id="tableSearch"
+                        class="form-control ps-35px"
+                        placeholder="Search by order ID or collection point..."
+                    >
+
+                    <div class="input-group-text position-absolute top-0 bottom-0 bg-none border-0"
+                         style="z-index:1020;">
+
+                        <i class="fa fa-search opacity-5"></i>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle"
+                   id="mainTable">
+
+                <thead>
+
+                    <tr>
+
+                        <th class="border-top-0 pt-0 pb-2">
+                            Order
+                        </th>
+
+                        <th class="border-top-0 pt-0 pb-2">
+                            Commission Percentage
+                        </th>
+
+                        <th class="border-top-0 pt-0 pb-2">
+                            Commission Amount
+                        </th>
+
+                        <th class="border-top-0 pt-0 pb-2">
+                            Collection Point
+                        </th>
+
+                        <th class="border-top-0 pt-0 pb-2">
+                            Date
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for order in orders %}
+
+                    <tr>
+
+                        <!-- ORDER ID -->
+                        <td>
+
+                            <div class="d-flex align-items-center">
+
+                                <div class="w-35px h-35px d-flex align-items-center justify-content-center bg-light rounded me-2">
+
+                                    <i class="fa fa-box text-muted small"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <div class="order-number">
+                                        #{{ order.order_id }}
+                                    </div>
+
+                                    <div class="small text-muted">
+                                        {{ order.order_type|capfirst }}
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+
+                        <!-- COMMISSION PERCENTAGE -->
+                        <td>
+
+                            <span class="commission-rate">
+                                {{ order.commission_percentage_snapshot }}%
+                            </span>
+
+                        </td>
+
+
+                        <!-- COMMISSION AMOUNT -->
+                        <td>
+
+                            <span class="commission-value">
+                                ₹{{ order.commission_amount|floatformat:2 }}
+                            </span>
+
+                        </td>
+
+
+                        <!-- COLLECTION POINT -->
+                        <td>
+
+                            {% if order.collection_point %}
+
+                                <div class="small text-dark fw-semibold">
+                                    {{ order.collection_point.collection_point_name }}
+                                </div>
+
+                            {% else %}
+
+                                <span class="text-muted small">
+                                    Direct Store
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- DATE -->
+                        <td class="text-body-tertiary small">
+
+                            {{ order.created_at|date:"d M Y" }}
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="5" class="text-center py-5">
+
+                            <div class="text-muted mb-1">
+
+                                <i class="fa fa-wallet fa-2x opacity-25"></i>
+
+                            </div>
+
+                            <p class="text-muted mb-0">
+                                No commission orders found.
+                            </p>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- SEARCH SCRIPT -->
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById('tableSearch');
+
+    searchInput.addEventListener('keyup', function () {
+
+        const filter = this.value.toLowerCase();
+
+        document.querySelectorAll('#mainTable tbody tr').forEach(row => {
+
+            row.style.display =
+                row.innerText.toLowerCase().includes(filter) ? '' : 'none';
+
+        });
+
+    });
+
+});
+
+</script>
+
+{% endblock %}

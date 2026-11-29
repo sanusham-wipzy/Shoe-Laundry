@@ -18,6 +18,7 @@ from django.contrib import messages as django_messages
 import time
 from datetime import timedelta
 from app.utils import log_activity
+from decimal import Decimal, ROUND_HALF_UP
 
 
 def home(request):
@@ -701,17 +702,27 @@ def stores_list(request):
         'stores': stores, 'service_centres': service_centres,
     })
 
-
+from decimal import Decimal, InvalidOperation
 def add_store(request):
     if request.method == 'POST':
-        owner_full_name   = request.POST.get('owner_full_name', '').strip()
-        owner_email       = request.POST.get('owner_email', '').strip()
-        owner_phone       = request.POST.get('owner_phone', '').strip()
-        store_name        = request.POST.get('store_name', '').strip()
-        location          = request.POST.get('location', '').strip()
-        address           = request.POST.get('address', '').strip()
-        pincode           = request.POST.get('pincode', '').strip() or None
+        owner_full_name = request.POST.get('owner_full_name', '').strip()
+        owner_email = request.POST.get('owner_email', '').strip()
+        owner_phone = request.POST.get('owner_phone', '').strip()
+        store_name = request.POST.get('store_name', '').strip()
+        location = request.POST.get('location', '').strip()
+        address = request.POST.get('address', '').strip()
+        pincode = request.POST.get('pincode', '').strip() or None
         service_centre_id = request.POST.get('service_centre', '').strip()
+
+        try:
+            commission_percentage = Decimal(
+                request.POST.get('commission_percentage', '0').strip()
+            )
+            if not commission_percentage.is_finite() or not (0 <= commission_percentage <= 100):
+                raise InvalidOperation
+        except (InvalidOperation, ValueError):
+            messages.error(request, 'Enter a valid commission percentage (0-100).')
+            return redirect('stores_list')
 
         if not all([owner_full_name, owner_email, owner_phone, store_name, location, service_centre_id]):
             messages.error(request, 'All required fields must be filled.')
@@ -726,14 +737,22 @@ def add_store(request):
         password = generate_password()
 
         Store_db.objects.create(
-            service_centre=service_centre, store_code=f"STR-{username}",
-            username=username, password=password,
-            owner_full_name=owner_full_name, owner_phone=owner_phone,
-            owner_email=owner_email, store_name=store_name,
-            location=location, address=address,
+            service_centre=service_centre,
+            store_code=f"STR-{username}",
+            username=username,
+            password=password,
+            owner_full_name=owner_full_name,
+            owner_phone=owner_phone,
+            owner_email=owner_email,
+            store_name=store_name,
+            location=location,
+            address=address,
             pincode=pincode,
-            status='active', is_active=True,
+            commission_percentage=commission_percentage,
+            status='active',
+            is_active=True,
         )
+
         log_activity(
             actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
             action="CREATE",
@@ -741,6 +760,7 @@ def add_store(request):
             source="Admin",
             comment=f"Store '{store_name}' created successfully."
         )
+
         messages.success(request, f'Store "{store_name}" created successfully. Username: {username}')
         return redirect('stores_list')
 
@@ -752,13 +772,23 @@ def update_store(request, store_id):
 
     if request.method == 'POST':
         owner_full_name = request.POST.get('owner_full_name', '').strip()
-        owner_email     = request.POST.get('owner_email', '').strip()
-        owner_phone     = request.POST.get('owner_phone', '').strip()
-        store_name      = request.POST.get('store_name', '').strip()
-        location        = request.POST.get('location', '').strip()
-        address         = request.POST.get('address', '').strip()
-        pincode         = request.POST.get('pincode', '').strip() or None
-        status          = request.POST.get('status', 'active')
+        owner_email = request.POST.get('owner_email', '').strip()
+        owner_phone = request.POST.get('owner_phone', '').strip()
+        store_name = request.POST.get('store_name', '').strip()
+        location = request.POST.get('location', '').strip()
+        address = request.POST.get('address', '').strip()
+        pincode = request.POST.get('pincode', '').strip() or None
+        status = request.POST.get('status', 'active')
+
+        try:
+            commission_percentage = Decimal(
+                request.POST.get('commission_percentage', '0').strip()
+            )
+            if not commission_percentage.is_finite() or not (0 <= commission_percentage <= 100):
+                raise InvalidOperation
+        except (InvalidOperation, ValueError):
+            messages.error(request, 'Enter a valid commission percentage (0-100).')
+            return redirect('stores_list')
 
         if not all([owner_full_name, owner_email, owner_phone, store_name, location]):
             messages.error(request, 'All required fields must be filled.')
@@ -769,14 +799,16 @@ def update_store(request, store_id):
             return redirect('stores_list')
 
         store.owner_full_name = owner_full_name
-        store.owner_email     = owner_email
-        store.owner_phone     = owner_phone
-        store.store_name      = store_name
-        store.location        = location
-        store.address         = address
-        store.pincode         = pincode
-        store.status          = status
+        store.owner_email = owner_email
+        store.owner_phone = owner_phone
+        store.store_name = store_name
+        store.location = location
+        store.address = address
+        store.pincode = pincode
+        store.status = status
+        store.commission_percentage = commission_percentage
         store.save()
+
         log_activity(
             actor_name=request.user.get_username() if request.user.is_authenticated else "Admin",
             action="UPDATE",
@@ -789,6 +821,7 @@ def update_store(request, store_id):
         return redirect('stores_list')
 
     return redirect('stores_list')
+  
 
 
 def admin_store_detail(request, store_id):
@@ -1286,11 +1319,25 @@ def admin_scanner_new_order(request, scanner_label):
 
         total_amount = Decimal(str(service.service_price))
 
+        # ADMIN COMMISSION
+        commission_percentage = Decimal(
+            str(store.commission_percentage or 0)
+        )
+
+        commission_amount = (
+            grand_total * commission_percentage / Decimal('100')
+        ).quantize(
+            Decimal('0.01'),
+            rounding=ROUND_HALF_UP
+        )
+
         order = ServiceOrder_db.objects.create(
             store=store,
             customer=customer,
             product_type=product_type,
             product_brand=product_brand,
+            commission_percentage_snapshot=commission_percentage,
+            commission_amount=commission_amount,
             product_model=product_model,
             product_color=product_color,
             service=service,
@@ -2788,6 +2835,8 @@ def admin_order_detail(request, pk):
             'status_logs',
             'sc_status_updates',
             'refunds',
+            'refunds',
+            'extra_charges',
         ),
         pk=pk,
     )
@@ -3069,6 +3118,15 @@ def admin_order_detail(request, pk):
         order=order
     ).order_by('-called_at')
 
+    extra_charges = order.extra_charges.all().order_by(
+        '-created_at'
+    )
+
+    status_videos = order.status_videos.filter(
+        video__isnull=False
+    ).exclude(
+        video=''
+    ).order_by('-uploaded_at')
     return render(
         request,
         'admin/admin_order_detail.html',
@@ -3089,6 +3147,8 @@ def admin_order_detail(request, pk):
             'can_collect_payment': can_collect_payment,
             'can_approve_order': can_approve_order,
             'can_finalize_order': can_finalize_order,
+            'extra_charges': extra_charges,
+            'status_videos': status_videos,
         }
     )
 
@@ -4041,3 +4101,134 @@ def admin_search(request):
     })
 
     
+
+
+import calendar
+from datetime import date
+
+
+def admin_monthly_payouts(request):
+
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    today = timezone.localdate()
+
+    current_year = today.year
+    current_month = today.month
+
+    first_order = (
+        ServiceOrder_db.objects
+        .order_by('created_at')
+        .first()
+    )
+
+    # Start from current month if there are no orders
+    if first_order:
+        start_year = first_order.created_at.year
+        start_month = first_order.created_at.month
+    else:
+        start_year = current_year
+        start_month = current_month
+
+    monthly_payouts = []
+
+    year = current_year
+    month = current_month
+
+    while (year, month) >= (start_year, start_month):
+
+        month_orders = ServiceOrder_db.objects.filter(
+            created_at__year=year,
+            created_at__month=month
+        )
+
+        totals = month_orders.aggregate(
+            total_orders=Count('id'),
+            total_order_amount=Sum('total_amount'),
+            total_commission=Sum('commission_amount')
+        )
+
+        last_day = calendar.monthrange(year, month)[1]
+
+        is_current_month = (
+            year == current_year and month == current_month
+        )
+
+        monthly_payouts.append({
+            'year': year,
+            'month': month,
+            'month_label': f'{year}-{month:02d}',
+            'start_date': date(year, month, 1),
+            'end_date': date(year, month, last_day),
+            'total_orders': totals['total_orders'] or 0,
+            'total_order_amount': totals['total_order_amount'] or Decimal('0.00'),
+            'total_commission': totals['total_commission'] or Decimal('0.00'),
+            'status': 'NOT RELEASED' if is_current_month else 'RELEASED',
+        })
+
+        # Previous month
+        if month == 1:
+            month = 12
+            year -= 1
+        else:
+            month -= 1
+
+    return render(
+        request,
+        'admin/admin_monthly_payouts.html',
+        {
+            'monthly_payouts': monthly_payouts,
+        }
+    )
+
+
+
+def admin_payout_details(request, year, month):
+
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    if month < 1 or month > 12:
+        return redirect('admin_monthly_payouts')
+
+    last_day = calendar.monthrange(year, month)[1]
+
+    orders = (
+        ServiceOrder_db.objects
+        .filter(
+            created_at__year=year,
+            created_at__month=month,
+            commission_amount__gt=0
+        )
+        .select_related(
+            'store',
+            'customer',
+            'collection_point'
+        )
+        .order_by('-created_at')
+    )
+
+    totals = orders.aggregate(
+        total_orders=Count('id'),
+        total_order_amount=Sum('total_amount'),
+        total_commission=Sum('commission_amount')
+    )
+
+    context = {
+        'orders': orders,
+        'year': year,
+        'month': month,
+        'month_label': f'{year}-{month:02d}',
+        'start_date': date(year, month, 1),
+        'end_date': date(year, month, last_day),
+        'total_orders': totals['total_orders'] or 0,
+        'total_order_amount': totals['total_order_amount'] or Decimal('0.00'),
+        'total_commission': totals['total_commission'] or Decimal('0.00'),
+    }
+
+    return render(
+        request,
+        'admin/admin_payout_details.html',
+        context
+    )

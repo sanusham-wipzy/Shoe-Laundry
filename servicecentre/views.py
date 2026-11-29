@@ -9,9 +9,14 @@ from urllib.parse import urlparse, parse_qs
 from datetime import timedelta
 from decimal import Decimal
 import json, csv
-
+import uuid
 from app.models import *
 from app.utils import log_activity
+from django.db import transaction
+from django.views.decorators.http import require_POST
+from django.urls import reverse
+from urllib.parse import quote
+
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -64,6 +69,63 @@ CHART_COLORS = [
     '#acc236', '#166a8f', '#00a950', '#8549ba',
 ]
 
+
+from django.db.models import Q
+
+
+
+def service_centre_notifications(request):
+
+    # Check Service Centre login
+    if not request.session.get('sc_logged_in'):
+        return {
+            'latest_orders': []
+        }
+
+    sc_id = request.session.get('sc_id')
+
+    sc = ServiceCentre_db.objects.filter(
+        id=sc_id
+    ).first()
+
+    if not sc:
+        return {
+            'latest_orders': []
+        }
+
+    # Same relationship used in views.py
+    stores = Store_db.objects.filter(
+        service_centre=sc
+    )
+
+    cps = (
+        CollectionPoint_db.objects.filter(
+            service_centre=sc
+        )
+        |
+        CollectionPoint_db.objects.filter(
+            store__in=stores
+        )
+    ).distinct()
+
+    # Fetch latest 5 orders belonging to this Service Centre
+    latest_orders = (
+        ServiceOrder_db.objects
+        .filter(
+            Q(store__in=stores) |
+            Q(collection_point__in=cps)
+        )
+        .select_related(
+            'customer',
+            'store',
+            'collection_point'
+        )
+        .order_by('-created_at')[:5]
+    )
+
+    return {
+        'latest_orders': latest_orders
+    }
 
 # ─── Login / Logout ───────────────────────────────────────────────────────────
 def sc_login(request):
@@ -616,7 +678,300 @@ def sc_cp_detail(request, cp_id):
         'total_customers':  total_customers,
     })
 
+@sc_login_required
+@require_POST
+def sc_create_status_video_token(request, pk):
 
+    sc = get_sc(request)
+
+    if not sc:
+        return JsonResponse({
+            'success': False,
+            'error': 'Unauthorized'
+        }, status=401)
+
+    order = get_object_or_404(
+        ServiceOrder_db.objects.filter(
+            Q(store__in=_sc_stores(sc)) |
+            Q(collection_point__in=_sc_collection_points(sc))
+        ),
+        pk=pk
+    )
+
+    status = request.POST.get('status', '').strip()
+    note = request.POST.get('note', '').strip()
+
+    if status not in ('order_received', 'ready_for_delivery'):
+        return JsonResponse({
+            'success': False,
+            'error': 'Invalid status'
+        }, status=400)
+
+    # Create a separate token for every upload attempt
+    record = SCStatusVideo_db.objects.create(
+        order=order,
+        status=status,
+        note=note or None
+    )
+
+    upload_url = request.build_absolute_uri(
+        reverse(
+            'sc_status_video_upload',
+            kwargs={'token': record.token}
+        )
+    )
+
+    qr_url = (
+        'https://api.qrserver.com/v1/create-qr-code/'
+        '?size=250x250&data='
+        + quote(upload_url, safe='')
+    )
+
+    return JsonResponse({
+        'success': True,
+        'token': str(record.token),
+        'upload_url': upload_url,
+        'qr_url': qr_url
+    })
+from django.db import transaction
+from django.utils import timezone
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_http_methods
+
+
+@require_http_methods(["GET", "POST"])
+def sc_status_video_upload(request, token):
+
+    record = get_object_or_404(
+        SCStatusVideo_db.objects.select_related('order'),
+        token=token
+    )
+
+    is_ajax = (
+        request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    )
+
+    # ==========================================
+    # HELPER: ERROR RESPONSE
+    # ==========================================
+
+    def upload_error(message, status_code=400, current_record=None):
+
+        current_record = current_record or record
+
+        if is_ajax:
+            return JsonResponse({
+                'success': False,
+                'error': message
+            }, status=status_code)
+
+        return render(
+            request,
+            'servicecentre/status_video_upload.html',
+            {
+                'record': current_record,
+                'error': message,
+                'already_uploaded': bool(current_record.video)
+            },
+            status=status_code
+        )
+
+    # ==========================================
+    # GET - SHOW VIDEO UPLOAD PAGE
+    # ==========================================
+
+    if request.method == 'GET':
+
+        return render(
+            request,
+            'servicecentre/status_video_upload.html',
+            {
+                'record': record,
+                'already_uploaded': bool(record.video)
+            }
+        )
+
+    # ==========================================
+    # POST - RECEIVE VIDEO
+    # ==========================================
+
+    video = request.FILES.get('video')
+
+    if not video:
+        return upload_error(
+            'Please select or record a video.'
+        )
+
+    if not (video.content_type or '').startswith('video/'):
+        return upload_error(
+            'Please upload a valid video file.'
+        )
+
+    try:
+
+        with transaction.atomic():
+
+            locked = SCStatusVideo_db.objects.select_for_update().get(
+                pk=record.pk
+            )
+
+            # ======================================
+            # ONE-TIME UPLOAD PROTECTION
+            # ======================================
+
+            if locked.video:
+                return upload_error(
+                    'This upload link has already been used.',
+                    409,
+                    locked
+                )
+
+            order = ServiceOrder_db.objects.select_for_update().get(
+                pk=locked.order_id
+            )
+
+            # ======================================
+            # READY FOR DELIVERY VALIDATION
+            # ======================================
+
+            if locked.status == 'ready_for_delivery':
+
+                if order.order_status == 'Cancelled':
+                    return upload_error(
+                        'This order has been cancelled.',
+                        400,
+                        locked
+                    )
+
+                if order.status_logs.filter(
+                    note__startswith='SC_FINAL_PAYMENT_REQUEST'
+                ).exists():
+                    return upload_error(
+                        'Final payment request already exists.',
+                        409,
+                        locked
+                    )
+
+                payment_method = (
+                    order.payment_method or ''
+                ).strip().lower()
+
+                is_online = payment_method == 'online'
+
+                is_offline = payment_method in (
+                    'cash_on_hand',
+                    'cash_on_delivery'
+                )
+
+                fully_paid = (
+                    order.payment_status == 'Paid'
+                    and order.amount_paid >= order.grand_total
+                )
+
+                admin_approved = (
+                    order.order_status == 'verified'
+                    or order.status_logs.filter(
+                        note__startswith=(
+                            'Order approved by Admin after payment verification.'
+                        )
+                    ).exists()
+                )
+
+                can_process = (
+                    (is_online and fully_paid)
+                    or (
+                        is_offline
+                        and admin_approved
+                        and order.amount_paid > 0
+                    )
+                    or (
+                        not is_online
+                        and not is_offline
+                        and admin_approved
+                        and order.amount_paid > 0
+                    )
+                )
+
+                if not can_process:
+                    return upload_error(
+                        'Payment/Admin approval is required.',
+                        403,
+                        locked
+                    )
+
+            # ======================================
+            # SAVE VIDEO
+            # ======================================
+
+            locked.video = video
+            locked.uploaded_at = timezone.now()
+
+            locked.save(update_fields=[
+                'video',
+                'uploaded_at'
+            ])
+
+            # ======================================
+            # CREATE STATUS HISTORY
+            # ======================================
+
+            SCStatusUpdate_db.objects.create(
+                order=order,
+                status=locked.status,
+                note=locked.note,
+                updated_by='Service Centre'
+            )
+
+            # ======================================
+            # READY FOR DELIVERY
+            # ======================================
+
+            if locked.status == 'ready_for_delivery':
+
+                order.order_status = 'Shipped'
+
+                order.save(update_fields=[
+                    'order_status'
+                ])
+
+                OrderStatusLog_db.objects.create(
+                    order=order,
+                    order_status=order.order_status,
+                    payment_status=order.payment_status,
+                    note=(
+                        'SC_FINAL_PAYMENT_REQUEST: '
+                        'Service Centre completed the work and requests '
+                        'Admin to collect the remaining payment and finalize '
+                        f'order. Balance due: {order.balance_due}.'
+                    ),
+                    updated_by='Service Centre'
+                )
+
+        # ==========================================
+        # SUCCESS RESPONSE
+        # ==========================================
+
+        redirect_url = reverse(
+            'sc_order_detail',
+            kwargs={'pk': record.order_id}
+        )
+
+        if is_ajax:
+            return JsonResponse({
+                'success': True,
+                'message': 'Video uploaded and status updated successfully.',
+                'redirect_url': redirect_url
+            })
+
+        return redirect(redirect_url)
+
+    except Exception:
+        return upload_error(
+            'Video upload failed. Please try again.',
+            500
+        )
 # ─── All Orders ───────────────────────────────────────────────────────────────
 @sc_login_required
 def sc_all_orders(request):
@@ -1010,7 +1365,9 @@ def sc_cp_orders(request):
 
 @sc_login_required
 def sc_order_detail(request, pk):
+
     sc = get_sc(request)
+
     if not sc:
         return redirect('sc_login')
 
@@ -1030,63 +1387,51 @@ def sc_order_detail(request, pk):
             'service__category'
         )
         .prefetch_related(
-            'items__service__category',
-            'media',
+            'items',
             'transactions',
-            'sc_status_updates',
             'status_logs',
-            'call_logs',
+            'sc_status_updates',
+            'call_logs'
         )
         .first()
     )
 
     if not order:
-        return redirect('sc_all_orders')
+        messages.error(request, 'Order not found.')
+        return redirect('sc_orders')
 
     scanner = Scanner_db.objects.filter(
         current_order=order
     ).first()
 
-    if not scanner and order.scanner_label_used:
-        scanner = Scanner_db.objects.filter(
-            scanner_label=order.scanner_label_used
-        ).first()
-
-    # ------------------------------------------------------------------
-    # PAYMENT / APPROVAL RULES
-    #
-    # Online + fully paid:
-    #     Service Centre can start processing directly.
-    #
-    # Cash on Hand / COD:
-    #     Admin must collect at least some payment and approve the order
-    #     by moving it to "verified" before Service Centre can process it.
-    #
-    # Final completion:
-    #     Service Centre marks the work ready and requests Admin final
-    #     payment/completion. Service Centre does not collect payment.
-    # ------------------------------------------------------------------
-
-    payment_method = (order.payment_method or '').strip().lower()
-    payment_status = (order.payment_status or '').strip()
+    # ==============================================================
+    # PAYMENT / APPROVAL STATE
+    # ==============================================================
 
     amount_paid = order.amount_paid or Decimal('0')
-    grand_total = order.grand_total or Decimal('0')
     balance_due = order.balance_due or Decimal('0')
-
-    is_online_order = payment_method == 'online'
-    is_offline_order = payment_method in (
-        'cash_on_hand',
-        'cash_on_delivery',
-    )
+    grand_total = order.grand_total or Decimal('0')
 
     is_fully_paid = (
-        payment_status == 'Paid'
+        order.payment_status == 'Paid'
         and amount_paid >= grand_total
     )
 
+    payment_method = (
+        order.payment_method or ''
+    ).strip().lower()
+
+    is_online_order = payment_method == 'online'
+
+    is_offline_order = payment_method in (
+        'cash_on_hand',
+        'cash_on_delivery'
+    )
+
     admin_approval_exists = order.status_logs.filter(
-        note__startswith='Order approved by Admin after payment verification.'
+        note__startswith=(
+            'Order approved by Admin after payment verification.'
+        )
     ).exists()
 
     is_admin_verified = (
@@ -1095,32 +1440,47 @@ def sc_order_detail(request, pk):
     )
 
     can_start_service = (
-        not order.order_status == 'Cancelled'
+        order.order_status != 'Cancelled'
         and (
             (is_online_order and is_fully_paid)
-            or
-            (is_offline_order and is_admin_verified and amount_paid > 0)
-            or
-            (not is_online_order and not is_offline_order
-             and is_admin_verified and amount_paid > 0)
+            or (
+                is_offline_order
+                and is_admin_verified
+                and amount_paid > 0
+            )
+            or (
+                not is_online_order
+                and not is_offline_order
+                and is_admin_verified
+                and amount_paid > 0
+            )
         )
     )
 
-    # A final-payment request is stored in OrderStatusLog_db so that
-    # no database migration is required for the Service Centre flow.
+    # ==============================================================
+    # FINAL PAYMENT REQUEST
+    # ==============================================================
+
     final_payment_request_note = 'SC_FINAL_PAYMENT_REQUEST'
+
     final_payment_request_exists = order.status_logs.filter(
         note__startswith=final_payment_request_note
     ).exists()
 
     final_payment_requested = final_payment_request_exists
 
+    # ==============================================================
+    # POST ACTIONS
+    # ==============================================================
+
     if request.method == 'POST':
+
         action = request.POST.get('action', '').strip()
 
-        # --------------------------------------------------------------
+        # ==========================================================
         # SERVICE CENTRE STATUS UPDATE
-        # --------------------------------------------------------------
+        # ==========================================================
+
         if action == 'sc_status_update':
 
             if order.order_status == 'Cancelled':
@@ -1163,7 +1523,10 @@ def sc_order_detail(request, pk):
                 'other',
             }
 
-            if sc_status not in valid_statuses or sc_status not in service_stage_values:
+            if (
+                sc_status not in valid_statuses
+                or sc_status not in service_stage_values
+            ):
                 messages.error(
                     request,
                     'Invalid status selected.'
@@ -1179,65 +1542,118 @@ def sc_order_detail(request, pk):
 
             normalized_status = sc_status.lower().strip()
 
-            # ----------------------------------------------------------
+            # ======================================================
+            # VIDEO REQUIRED STATUSES
+            # ======================================================
+
+            if normalized_status in (
+                'order_received',
+                'ready_for_delivery'
+            ):
+
+                if normalized_status == 'ready_for_delivery':
+
+                    if not can_start_service:
+                        messages.error(
+                            request,
+                            'This order is not approved for processing yet.'
+                        )
+                        return redirect(
+                            'sc_order_detail',
+                            pk=pk
+                        )
+
+                    if final_payment_request_exists:
+                        messages.info(
+                            request,
+                            'Admin final-payment request has already been sent for this order.'
+                        )
+                        return redirect(
+                            'sc_order_detail',
+                            pk=pk
+                        )
+
+                # Do not create history here.
+                # Video upload view creates history after successful upload.
+
+                from django.urls import reverse
+                from urllib.parse import urlencode
+
+                detail_url = reverse(
+                    'sc_order_detail',
+                    kwargs={'pk': pk}
+                )
+
+                query = urlencode({
+                    'open_video_modal': normalized_status,
+                    'video_note': note
+                })
+
+                return redirect(
+                    f'{detail_url}?{query}'
+                )
+
+            # ======================================================
             # PAYMENT / ADMIN APPROVAL GATE
-            # ----------------------------------------------------------
+            # ======================================================
+
             processing_statuses = {
                 'processing',
                 'inspection',
                 'work_in_progress',
                 'finishing_polishing',
                 'quality_check',
-                'ready_for_delivery',
                 'received',
             }
 
-            if normalized_status in processing_statuses and not can_start_service:
+            if (
+                normalized_status in processing_statuses
+                and not can_start_service
+            ):
+
                 if is_offline_order:
                     messages.error(
                         request,
                         'Admin payment approval is required before the Service Centre can start this order.'
                     )
+
                 elif is_online_order and not is_fully_paid:
                     messages.error(
                         request,
                         'Online payment is not completed. The Service Centre cannot start this order.'
                     )
+
                 else:
                     messages.error(
                         request,
                         'Payment/approval is required before the Service Centre can start this order.'
                     )
-                return redirect('sc_order_detail', pk=pk)
 
-            # ----------------------------------------------------------
-            # SERVICE CENTRE MUST NOT FINALIZE THE ORDER DIRECTLY
-            # ----------------------------------------------------------
-            if normalized_status in {'delivered', 'completed'}:
+                return redirect(
+                    'sc_order_detail',
+                    pk=pk
+                )
+
+            # ======================================================
+            # SERVICE CENTRE CANNOT FINALIZE DIRECTLY
+            # ======================================================
+
+            if normalized_status in {
+                'delivered',
+                'completed'
+            }:
                 messages.error(
                     request,
                     'Final completion is handled by Admin after the remaining payment is settled.'
                 )
-                return redirect('sc_order_detail', pk=pk)
+                return redirect(
+                    'sc_order_detail',
+                    pk=pk
+                )
 
-            # ----------------------------------------------------------
-            # READY FOR DELIVERY = WORK FINISHED
-            # Admin final payment/completion comes next.
-            # ----------------------------------------------------------
-            if normalized_status == 'ready_for_delivery':
-                if not can_start_service:
-                    messages.error(
-                        request,
-                        'This order is not approved for processing yet.'
-                    )
-                    return redirect('sc_order_detail', pk=pk)
-
-                if final_payment_request_exists:
-                    messages.info(
-                        request,
-                        'Admin final-payment request has already been sent for this order.'
-                    )
-                    return redirect('sc_order_detail', pk=pk)
+            # ======================================================
+            # CREATE NORMAL STATUS HISTORY
+            # ======================================================
 
             SCStatusUpdate_db.objects.create(
                 order=order,
@@ -1248,9 +1664,15 @@ def sc_order_detail(request, pk):
                     'Service Centre'
                 ),
             )
+
+            # ======================================================
+            # ACTIVITY LOG
+            # ======================================================
+
             log_activity(
                 actor_name=request.session.get(
-                    'sc_name', 'Service Centre'
+                    'sc_name',
+                    'Service Centre'
                 ),
                 action="UPDATE",
                 module="Orders",
@@ -1261,6 +1683,11 @@ def sc_order_detail(request, pk):
                     f"Note: {note or 'No additional note'}."
                 )
             )
+
+            # ======================================================
+            # MAIN ORDER STATUS MAPPING
+            # ======================================================
+
             status_map = {
                 'pending': 'Pending',
                 'received': 'Pending',
@@ -1269,73 +1696,129 @@ def sc_order_detail(request, pk):
                 'work_in_progress': 'Processing',
                 'finishing_polishing': 'Processing',
                 'quality_check': 'Processing',
-                'ready_for_delivery': 'Shipped',
                 'shipped': 'Shipped',
                 'cancelled': 'Cancelled',
             }
 
-            new_order_status = status_map.get(normalized_status)
+            new_order_status = status_map.get(
+                normalized_status
+            )
 
             if new_order_status:
+
                 old_order_status = order.order_status
 
                 if old_order_status != new_order_status:
+
                     order.order_status = new_order_status
 
                     order.save(
                         update_fields=['order_status']
                     )
 
-                    # Service Centre stage changes are stored in
-                    # SCStatusUpdate_db only. Do NOT create a generic
-                    # OrderStatusLog here, because Admin notifications
-                    # are reserved for the final-payment request.
+            messages.success(
+                request,
+                'Order status updated successfully.'
+            )
 
-            # When Service Centre finishes the work, create a dedicated
-            # request marker for Admin. No payment is collected here.
-            if normalized_status == 'ready_for_delivery':
+        # ==========================================================
+        # ADD EXTRA CHARGE
+        # ==========================================================
+
+        elif action == 'add_extra_charge':
+
+            amount = request.POST.get(
+                'extra_amount',
+                ''
+            ).strip()
+
+            note = request.POST.get(
+                'extra_note',
+                ''
+            ).strip()
+
+            try:
+
+                extra_amount = Decimal(amount)
+
+                if extra_amount <= 0:
+                    raise ValueError
+
+            except Exception:
+
+                messages.error(
+                    request,
+                    'Enter a valid extra charge amount.'
+                )
+
+                return redirect(
+                    'sc_order_detail',
+                    pk=pk
+                )
+
+            if not note:
+
+                messages.error(
+                    request,
+                    'Please enter the reason for extra charge.'
+                )
+
+                return redirect(
+                    'sc_order_detail',
+                    pk=pk
+                )
+
+            from django.db import transaction
+
+            with transaction.atomic():
+
+                ExtraCharge_db.objects.create(
+                    order=order,
+                    amount=extra_amount,
+                    reason=note,
+                    payment_status='Pending'
+                )
+
+                order.total_amount += extra_amount
+                order.save()
+
                 OrderStatusLog_db.objects.create(
                     order=order,
                     order_status=order.order_status,
                     payment_status=order.payment_status,
                     note=(
-                        f'{final_payment_request_note}: '
-                        f'Service Centre completed the work and requests '
-                        f'Admin to collect the remaining payment and finalize '
-                        f'order. Balance due: {order.balance_due}.'
+                        f'SC_EXTRA_CHARGE: Amount={extra_amount}; '
+                        f'Reason={note}'
                     ),
                     updated_by=request.session.get(
                         'sc_name',
                         'Service Centre'
                     ),
                 )
-                log_activity(
-                    actor_name=request.session.get(
-                        'sc_name', 'Service Centre'
-                    ),
-                    action="UPDATE",
-                    module="Orders",
-                    source="SC",
-                    comment=(
-                        f"Service Centre marked Order {order.order_id} "
-                        f"as ready for delivery and requested Admin "
-                        f"to collect the remaining payment. "
-                        f"Balance due: {order.balance_due}."
-                    )
-                )
-                messages.success(
-                    request,
-                    'Work completed. Final-payment request has been sent to Admin.'
-                )
-            else:
-                messages.success(
-                    request,
-                    'Order status updated successfully.'
-                )
 
-        # --------------------------------------------------------------
+            log_activity(
+                actor_name=request.session.get(
+                    'sc_name',
+                    'Service Centre'
+                ),
+                action="CREATE",
+                module="Orders",
+                source="SC",
+                comment=(
+                    f"Extra charge of ₹{extra_amount} added "
+                    f"for Order {order.order_id}. Reason: {note}"
+                )
+            )
+
+            messages.success(
+                request,
+                'Extra charge added successfully.'
+            )
+
+        # ==========================================================
         # RESET SCANNER
-        # --------------------------------------------------------------
+        # ==============================================================
+
         elif action == 'reset_scanner':
 
             linked_scanner = Scanner_db.objects.filter(
@@ -1343,6 +1826,7 @@ def sc_order_detail(request, pk):
             ).first()
 
             if linked_scanner:
+
                 label = linked_scanner.scanner_label
 
                 linked_scanner.reset()
@@ -1360,9 +1844,11 @@ def sc_order_detail(request, pk):
                         'Service Centre'
                     ),
                 )
+
                 log_activity(
                     actor_name=request.session.get(
-                        'sc_name', 'Service Centre'
+                        'sc_name',
+                        'Service Centre'
                     ),
                     action="UPDATE",
                     module="Orders",
@@ -1373,19 +1859,23 @@ def sc_order_detail(request, pk):
                         f"Scanner is now available for reuse."
                     )
                 )
+
                 messages.success(
                     request,
                     'Scanner tag reset successfully.'
                 )
+
             else:
+
                 messages.info(
                     request,
                     'No active scanner tag is linked to this order.'
                 )
 
-        # --------------------------------------------------------------
+        # ==========================================================
         # CALL LOG
-        # --------------------------------------------------------------
+        # ==============================================================
+
         elif action == 'log_call':
 
             call_status = request.POST.get(
@@ -1396,6 +1886,7 @@ def sc_order_detail(request, pk):
             if call_status in dict(
                 CallLog_db.CALL_STATUS_CHOICES
             ):
+
                 CallLog_db.objects.create(
                     order=order,
                     call_status=call_status,
@@ -1404,9 +1895,11 @@ def sc_order_detail(request, pk):
                         'Service Centre'
                     ),
                 )
+
                 log_activity(
                     actor_name=request.session.get(
-                        'sc_name', 'Service Centre'
+                        'sc_name',
+                        'Service Centre'
                     ),
                     action="CREATE",
                     module="Orders",
@@ -1416,12 +1909,14 @@ def sc_order_detail(request, pk):
                         f"Order {order.order_id} by Service Centre."
                     )
                 )
+
                 messages.success(
                     request,
                     'Call status logged successfully.'
                 )
 
             else:
+
                 messages.error(
                     request,
                     'Invalid call status.'
@@ -1432,9 +1927,10 @@ def sc_order_detail(request, pk):
             pk=pk
         )
 
-    # ------------------------------------------------------------------
+    # ==============================================================
     # ORDER DISPLAY DATA
-    # ------------------------------------------------------------------
+    # ==============================================================
+
     order_items = list(
         order.items.select_related(
             'service',
@@ -1445,6 +1941,7 @@ def sc_order_detail(request, pk):
     if not order_items:
 
         class _Item:
+
             def __init__(self, o):
                 self.service = o.service
                 self.price = o.total_amount
@@ -1453,6 +1950,10 @@ def sc_order_detail(request, pk):
                 self.notes = o.special_instructions
 
         order_items = [_Item(order)]
+
+    # ==============================================================
+    # TRANSACTIONS
+    # ==============================================================
 
     total_paid_txn = (
         order.transactions.aggregate(
@@ -1467,6 +1968,10 @@ def sc_order_detail(request, pk):
         .last()
     )
 
+    # ==============================================================
+    # SERVICE CENTRE STATUS HISTORY
+    # ==============================================================
+
     sc_status_updates = (
         order.sc_status_updates
         .order_by('-created_at')
@@ -1474,8 +1979,10 @@ def sc_order_detail(request, pk):
 
     latest_sc_status = sc_status_updates.first()
 
-    # Recalculate these after the final-payment-request marker check so
-    # the template always receives current values.
+    # ==============================================================
+    # REFRESH PAYMENT VALUES
+    # ==============================================================
+
     amount_paid = order.amount_paid or Decimal('0')
     balance_due = order.balance_due or Decimal('0')
     grand_total = order.grand_total or Decimal('0')
@@ -1494,11 +2001,14 @@ def sc_order_detail(request, pk):
         in ('cash_on_hand', 'cash_on_delivery')
     )
 
-    # Admin approval is permanent for this order. The Service Centre
-    # changes the main order status during its normal workflow, so the
-    # current order_status cannot be used as the only approval flag.
+    # ==============================================================
+    # ADMIN APPROVAL
+    # ==============================================================
+
     admin_approval_exists = order.status_logs.filter(
-        note__startswith='Order approved by Admin after payment verification.'
+        note__startswith=(
+            'Order approved by Admin after payment verification.'
+        )
     ).exists()
 
     is_admin_verified = (
@@ -1510,13 +2020,23 @@ def sc_order_detail(request, pk):
         order.order_status != 'Cancelled'
         and (
             (is_online_order and is_fully_paid)
-            or
-            (is_offline_order and is_admin_verified and amount_paid > 0)
-            or
-            (not is_online_order and not is_offline_order
-             and is_admin_verified and amount_paid > 0)
+            or (
+                is_offline_order
+                and is_admin_verified
+                and amount_paid > 0
+            )
+            or (
+                not is_online_order
+                and not is_offline_order
+                and is_admin_verified
+                and amount_paid > 0
+            )
         )
     )
+
+    # ==============================================================
+    # FINAL PAYMENT REQUEST
+    # ==============================================================
 
     final_payment_request_exists = order.status_logs.filter(
         note__startswith=final_payment_request_note
@@ -1524,14 +2044,47 @@ def sc_order_detail(request, pk):
 
     final_payment_requested = final_payment_request_exists
 
+    # ==============================================================
+    # EXTRA CHARGE HISTORY
+    # ==============================================================
+
+    extra_charge_logs = order.status_logs.filter(
+        note__startswith='SC_EXTRA_CHARGE:'
+    ).order_by('-created_at')
+
+    # ==============================================================
+    # UPLOADED STATUS VIDEOS
+    # ==============================================================
+
+    status_videos = SCStatusVideo_db.objects.filter(
+        order=order,
+        video__isnull=False
+    ).order_by('-uploaded_at')
+
+    # ==============================================================
+    # RENDER DETAIL PAGE
+    # ==============================================================
+
     return render(
         request,
         'servicecentre/sc_order_detail.html',
         {
             'sc': sc,
             'order': order,
+
+            'open_video_modal': request.GET.get(
+                'open_video_modal',
+                ''
+            ),
+
+            'video_note': request.GET.get(
+                'video_note',
+                ''
+            ),
+
             'order_items': order_items,
             'scanner': scanner,
+            'status_videos': status_videos,
 
             'status_logs': order.status_logs.order_by(
                 '-created_at'
@@ -1563,7 +2116,7 @@ def sc_order_detail(request, pk):
                 SCStatusUpdate_db.SC_STATUS_CHOICES
             ),
 
-            # Payment / approval state for the template.
+            # Payment / approval state
             'is_online_order': is_online_order,
             'is_offline_order': is_offline_order,
             'is_fully_paid': is_fully_paid,
@@ -1571,9 +2124,17 @@ def sc_order_detail(request, pk):
             'admin_approval_exists': admin_approval_exists,
             'can_start_service': can_start_service,
 
-            # Final-payment workflow.
-            'final_payment_request_exists': final_payment_request_exists,
-            'final_payment_requested': final_payment_requested,
+            # Final payment workflow
+            'final_payment_request_exists': (
+                final_payment_request_exists
+            ),
+
+            'final_payment_requested': (
+                final_payment_requested
+            ),
+
+            # Extra charges
+            'extra_charge_logs': extra_charge_logs,
         }
     )
 

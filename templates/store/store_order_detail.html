@@ -532,7 +532,42 @@
                 {% endif %}
             </div>
         </div>
+{% if status_videos %}
+<div class="detail-section">
+    <h5>Service Centre Videos</h5>
 
+    <div class="row">
+        {% for item in status_videos %}
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card p-2 h-100">
+
+                <video controls
+                       preload="metadata"
+                       style="width:100%; border-radius:8px;">
+                    <source src="{{ item.video.url }}">
+                    Your browser does not support video playback.
+                </video>
+
+                <div class="mt-2">
+                    <strong>
+                        {{ item.get_status_display|default:item.status }}
+                    </strong>
+
+                    {% if item.note %}
+                        <p class="mb-1">{{ item.note }}</p>
+                    {% endif %}
+
+                    <small class="text-muted">
+                        {{ item.uploaded_at|date:"d M Y, h:i A" }}
+                    </small>
+                </div>
+
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
         <!-- Service Details -->
         <div class="detail-card">
             <div class="detail-card-header"><i class="fa fa-concierge-bell"></i> Service Details</div>

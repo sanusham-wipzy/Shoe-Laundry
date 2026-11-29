@@ -364,12 +364,17 @@
         }
 
         /* PAYMENT */
-        .payment-methods {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-            margin-bottom: 15px;
-        }
+.payment-methods {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 15px;
+    width: 100%;
+}
+
+.payment-method {
+    width: 100%;
+}
 
         .payment-method {
             padding: 13px 8px;
@@ -479,35 +484,7 @@
             color: #1e3a8a;
         }
 
-        .advance-wrap {
-            display: none;
-            margin-bottom: 13px;
-        }
-
-        .advance-hint {
-            display: none;
-
-            margin-top: 6px;
-
-            padding: 7px 10px;
-
-            border-radius: 7px;
-
-            font-size: 11px;
-        }
-
-        .advance-hint.ok {
-            display: block;
-            background: #f0fdf4;
-            color: #15803d;
-        }
-
-        .advance-hint.error {
-            display: block;
-            background: #fee2e2;
-            color: #b91c1c;
-        }
-
+       
         .cash-notice {
             display: none;
 
@@ -766,19 +743,11 @@
 
         @media(max-width: 520px) {
 
-            .payment-methods {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
             .row2 {
                 grid-template-columns: 1fr 1fr;
             }
         }
-        .service-option {
-    display: none;
-}
-
-.service-option.show {
+.service-option {
     display: block;
 }
     </style>
@@ -994,6 +963,7 @@
 
         <textarea
             name="address"
+            id="customer-address"
             placeholder="Customer address">{{ form_data.address|default:'' }}</textarea>
 
     </div>
@@ -1274,7 +1244,7 @@
         value="store">
 
 
-    <div class="row2">
+    <div class="row2" id="delivery-location-fields" style="display:none;">
 
         <div class="field">
 
@@ -1319,6 +1289,7 @@
 
             <textarea
                 name="delivery_address"
+                id="delivery-address"
                 placeholder="Full delivery address">{{ form_data.delivery_address|default:'' }}</textarea>
 
         </div>
@@ -1326,28 +1297,7 @@
     </div>
 
 
-    <div class="field">
-
-        <label>
-            Delivery Charge
-        </label>
-
-        <div class="delivery-fixed">
-
-            <i class="fa fa-tag"></i>
-
-            <strong>
-                ₹0.00
-            </strong>
-
-            <span>
-                Store order
-            </span>
-
-        </div>
-
-    </div>
-
+   
 </div>
 
 
@@ -1358,13 +1308,9 @@
 <div class="section">
 
     <div class="section-title">
-
         <i class="fa fa-photo-film"></i>
-
         Photos & Videos
-
     </div>
-
 
     <div class="media-buttons">
 
@@ -1378,7 +1324,6 @@
 
         </button>
 
-
         <button
             type="button"
             class="media-btn"
@@ -1390,25 +1335,27 @@
         </button>
 
     </div>
+<!-- PHOTOS -->
+<input
+    type="file"
+    id="photo-input"
+    accept="image/*"
+    capture="environment"
+    multiple
+    hidden
+    onchange="addMedia(this.files); this.value=''"
+>
 
-
-    <input
-        type="file"
-        id="photo-input"
-        accept="image/*"
-        multiple
-        hidden
-        onchange="addMedia(this.files)">
-
-
-    <input
-        type="file"
-        id="video-input"
-        accept="video/*"
-        multiple
-        hidden
-        onchange="addMedia(this.files)">
-
+<!-- VIDEOS -->
+<input
+    type="file"
+    id="video-input"
+    accept="video/*"
+    capture="environment"
+    multiple
+    hidden
+    onchange="addMedia(this.files); this.value=''"
+>
 
     <div
         class="preview-grid"
@@ -1416,7 +1363,6 @@
     </div>
 
 </div>
-
 
 <!-- ================================================= -->
 <!-- SUMMARY -->
@@ -1446,47 +1392,9 @@
     </div>
 
 
-    <div class="price-row">
-
-        <span>
-            Delivery
-        </span>
-
-        <span>
-            ₹0.00
-        </span>
-
-    </div>
 
 
-    <div
-        class="price-row fee-row"
-        id="gateway-fee-row">
 
-        <span>
-            Gateway Fee (2%)
-        </span>
-
-        <span id="gateway-fee">
-            ₹0.00
-        </span>
-
-    </div>
-
-
-    <div
-        class="price-row fee-row"
-        id="gateway-gst-row">
-
-        <span>
-            GST on Gateway Fee (18%)
-        </span>
-
-        <span id="gateway-gst">
-            ₹0.00
-        </span>
-
-    </div>
 
 
     <div class="price-row total-row">
@@ -1542,24 +1450,6 @@
         </div>
 
 
-        <div
-            class="payment-method cash"
-            id="cash-hand-method"
-            onclick="setPaymentMethod('cash_on_hand')">
-
-            <i class="fa fa-money-bill-wave"></i>
-
-            <strong>
-                Cash on Hand
-            </strong>
-
-            <small>
-                Pay at Store
-            </small>
-
-        </div>
-
-
         
 
     </div>
@@ -1580,64 +1470,8 @@
         </div>
 
 
-        <div class="pay-type-row">
 
 
-            <div
-                class="pay-type-btn active"
-                id="full-payment"
-                onclick="setPayType('full')">
-
-                <i class="fa fa-circle-check"></i>
-
-                Full Payment
-
-            </div>
-
-
-            <div
-                class="pay-type-btn"
-                id="advance-payment"
-                onclick="setPayType('advance')">
-
-                <i class="fa fa-hand-holding-dollar"></i>
-
-                Pay Advance
-
-            </div>
-
-
-        </div>
-
-
-        <div
-            class="advance-wrap"
-            id="advance-wrap">
-
-            <div class="field">
-
-                <label>
-                    Advance Amount
-                    <span class="required">*</span>
-                </label>
-
-                <input
-                    type="number"
-                    id="advance-input"
-                    min="1"
-                    step="0.01"
-                    oninput="advanceChanged()">
-
-                <div
-                    class="advance-hint"
-                    id="advance-hint">
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
 
 
     <!-- CASH -->
@@ -1761,29 +1595,7 @@
 
 <script>
 
-function filterServices(clearSelection = false) {
-    const categorySelect = document.getElementById('product-type');
-    const selectedCategory = categorySelect.value;
 
-    const serviceOptions = document.querySelectorAll('.service-option');
-
-    serviceOptions.forEach(option => {
-        const serviceCategory = option.dataset.category;
-        const checkbox = option.querySelector('.service-item');
-
-        if (selectedCategory && serviceCategory === selectedCategory) {
-            option.classList.add('show');
-        } else {
-            option.classList.remove('show');
-
-            if (clearSelection && checkbox) {
-                checkbox.checked = false;
-            }
-        }
-    });
-
-    calculateTotal();
-}
 
 const RAZORPAY_KEY =
     "{{ razorpay_key }}";
@@ -1882,32 +1694,16 @@ function calculateTotal() {
         servicesTotal.toFixed(2);
 
 
-    document.getElementById(
-        "gateway-fee"
-    ).textContent =
-        "₹" +
-        fee.toFixed(2);
 
 
-    document.getElementById(
-        "gateway-gst"
-    ).textContent =
-        "₹" +
-        gst.toFixed(2);
+document.getElementById("grand-total").textContent =
+    "₹" + grandTotal.toFixed(2);
 
+document.getElementById("payment-total").textContent =
+    "₹" + grandTotal.toFixed(2);
 
-    document.getElementById(
-        "grand-total"
-    ).textContent =
-        "₹" +
-        grandTotal.toFixed(2);
-
-
-    document.getElementById(
-        "payment-total"
-    ).textContent =
-        "₹" +
-        grandTotal.toFixed(2);
+document.getElementById("pay-btn-text").textContent =
+    "Pay ₹" + grandTotal.toFixed(2) + " & Place Order";
 
 
     updateSummary();
@@ -1921,207 +1717,58 @@ function calculateTotal() {
 
 function setPaymentMethod(method) {
 
-    paymentMethod = method;
-
+    // This page supports Online / UPI payment only.
+    paymentMethod = "online";
 
     document.getElementById(
         "hid_payment_method"
-    ).value = method;
+    ).value = "online";
 
-
-    document
-        .getElementById("online-method")
-        .classList.toggle(
-            "active",
-            method === "online"
-        );
-
-
-    document
-        .getElementById("cash-hand-method")
-        .classList.toggle(
-            "active",
-            method === "cash_on_hand"
-        );
-
-
-  
-
-
-    const online =
-        method === "online";
-
+    document.getElementById(
+        "online-method"
+    ).classList.add("active");
 
     document.getElementById(
         "online-section"
-    ).style.display =
-        online
-        ? "block"
-        : "none";
+    ).style.display = "block";
 
 
-    document.getElementById(
-        "cash-notice"
-    ).style.display =
-        online
-        ? "none"
-        : "block";
+    const button = document.getElementById("pay-btn");
+    const buttonText = document.getElementById("pay-btn-text");
+    const buttonIcon = button.querySelector("i");
 
+    button.classList.remove("cash-btn");
+    buttonIcon.className = "fa fa-bolt";
+    buttonText.textContent = "Pay & Place Order";
 
-    document.getElementById(
-        "gateway-fee-row"
-    ).style.display =
-        online
-        ? "flex"
-        : "none";
+    document.getElementById("rz-note").style.display = "block";
 
-
-    document.getElementById(
-        "gateway-gst-row"
-    ).style.display =
-        online
-        ? "flex"
-        : "none";
-
-
-    if (method === "cash_on_hand") {
-
-        document.getElementById(
-            "cash-title"
-        ).textContent =
-            "Cash on Hand";
-
-
-        document.getElementById(
-            "cash-description"
-        ).textContent =
-            "Order will be created as pending. " +
-            "Customer cash will be collected at the Store. " +
-            "The Store can then forward the order to the Service Centre.";
-
-    }
-
-
-    
-
-
-    const button =
-        document.getElementById(
-            "pay-btn"
-        );
-
-
-    const buttonText =
-        document.getElementById(
-            "pay-btn-text"
-        );
-
-
-    const buttonIcon =
-        button.querySelector("i");
-
-
-    if (online) {
-
-        button.classList.remove(
-            "cash-btn"
-        );
-
-        buttonIcon.className =
-            "fa fa-bolt";
-
-        buttonText.textContent =
-            "Pay & Place Order";
-
-        document.getElementById(
-            "rz-note"
-        ).style.display =
-            "block";
-
-    } else {
-
-        button.classList.add(
-            "cash-btn"
-        );
-
-        buttonIcon.className =
-            "fa fa-money-bill-wave";
-
-        buttonText.textContent =
-            "Confirm Cash Order";
-
-        document.getElementById(
-            "rz-note"
-        ).style.display =
-            "none";
-
-
-        payType = "full";
-
-        document.getElementById(
-            "hid_payment_type"
-        ).value = "full";
-
-
-        document.getElementById(
-            "hid_advance_amount"
-        ).value = "0";
-
-    }
-
+    payType = "full";
+    document.getElementById("hid_payment_type").value = "full";
+    document.getElementById("hid_advance_amount").value = "0";
 
     calculateTotal();
-
 }
+
 
 
 /* =========================================================
    PAYMENT TYPE
 ========================================================= */
+function setPayType(type = "full") {
 
-function setPayType(type) {
-
-    payType = type;
-
-
-    document
-        .getElementById("full-payment")
-        .classList.toggle(
-            "active",
-            type === "full"
-        );
-
-
-    document
-        .getElementById("advance-payment")
-        .classList.toggle(
-            "active",
-            type === "advance"
-        );
-
+    payType = "full";
 
     document.getElementById(
-        "advance-wrap"
-    ).style.display =
-        type === "advance"
-        ? "block"
-        : "none";
+        "hid_payment_type"
+    ).value = "full";
 
-
-    if (type === "full") {
-
-        document.getElementById(
-            "advance-hint"
-        ).style.display =
-            "none";
-
-    }
-
+    document.getElementById(
+        "hid_advance_amount"
+    ).value = "0";
 
     updateSummary();
-
 }
-
 
 /* =========================================================
    ADVANCE
@@ -2294,31 +1941,48 @@ function setDelivery(type) {
         "delivery-type"
     ).value = type;
 
+    document.getElementById(
+        "store-tab"
+    ).classList.toggle(
+        "active",
+        type === "store"
+    );
 
-    document
-        .getElementById("store-tab")
-        .classList.toggle(
-            "active",
-            type === "store"
-        );
+    document.getElementById(
+        "home-tab"
+    ).classList.toggle(
+        "active",
+        type === "home"
+    );
 
+    // City and Pincode are needed only for Home Delivery.
+    document.getElementById(
+        "delivery-location-fields"
+    ).style.display =
+        type === "home" ? "grid" : "none";
 
-    document
-        .getElementById("home-tab")
-        .classList.toggle(
-            "active",
-            type === "home"
-        );
-
-
+    // Show delivery address only for Home Delivery.
     document.getElementById(
         "home-address"
     ).style.display =
-        type === "home"
-        ? "block"
-        : "none";
+        type === "home" ? "block" : "none";
 
+    // Copy the address entered in Customer Details into Delivery Address.
+    if (type === "home") {
+        const customerAddress = document.getElementById(
+            "customer-address"
+        ).value.trim();
+
+        const deliveryAddress = document.getElementById(
+            "delivery-address"
+        );
+
+        if (customerAddress && !deliveryAddress.value.trim()) {
+            deliveryAddress.value = customerAddress;
+        }
+    }
 }
+
 
 
 /* =========================================================
@@ -2326,6 +1990,11 @@ function setDelivery(type) {
 ========================================================= */
 
 async function submitOrder() {
+
+    // Only full payment is supported on this order page.
+    payType = "full";
+    document.getElementById("hid_payment_type").value = "full";
+    document.getElementById("hid_advance_amount").value = "0";
 
     if (grandTotal <= 0) {
 
@@ -2940,16 +2609,11 @@ document.addEventListener(
 
         {% if form_data.delivery_type == "home" %}
             setDelivery("home");
+        {% else %}
+            setDelivery("store");
         {% endif %}
 
-        const categorySelect =
-            document.getElementById('product-type');
-
-        categorySelect.addEventListener('change', function() {
-            filterServices(true);
-        });
-
-        filterServices(false);
+        calculateTotal();
 
     }
 );

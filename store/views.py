@@ -16,6 +16,7 @@ import hashlib
 from django.conf import settings
 from django.db.models import Avg, Count, Q
 from app.utils import log_activity
+from decimal import Decimal, ROUND_HALF_UP
 
 
 razorpay_client = razorpay.Client(
@@ -1180,8 +1181,13 @@ def store_order_detail(request, order_id):
         "photos": photos,
         "videos": videos,
         "order_source": order_source,
+        'status_videos': status_videos,
     }
-
+    status_videos = order.status_videos.filter(
+        video__isnull=False
+    ).exclude(
+        video=''
+    ).order_by('-uploaded_at')
     return render(
         request,
         "store/store_order_detail.html",
@@ -1912,6 +1918,17 @@ def store_order_form(request):
         else:
             payment_status = 'Pending'
 
+        commission_percentage = Decimal(
+            str(store.commission_percentage or 0)
+        )
+
+        commission_amount = (
+            total_amount * commission_percentage / Decimal('100')
+        ).quantize(
+            Decimal('0.01'),
+            rounding=ROUND_HALF_UP
+        )    
+
         order = ServiceOrder_db.objects.create(
             store                = store,
             customer             = customer,
@@ -1932,6 +1949,8 @@ def store_order_form(request):
             delivery_pincode     = delivery_pincode,
             delivery_address     = delivery_address,
             delivery_charge      = delivery_charge,
+            commission_percentage_snapshot = commission_percentage,
+            commission_amount              = commission_amount,
             gateway_fee          = gw_fee,
             gateway_gst          = gw_gst,
             payment_status       = payment_status,
@@ -2722,3 +2741,43 @@ def store_service_report(request):
         'start_date':      start_date,
         'end_date':        end_date,
     })
+
+
+
+@store_login_required
+def store_payouts(request):
+
+    store_id = request.session.get('store_id')
+    store = get_object_or_404(Store_db, id=store_id)
+
+    orders = (
+        ServiceOrder_db.objects
+        .filter(
+            store=store,
+            commission_amount__gt=0
+        )
+        .select_related(
+            'customer',
+            'collection_point'
+        )
+        .order_by('-created_at')
+    )
+
+    totals = orders.aggregate(
+        total_orders=Count('id'),
+        total_commission=Sum('commission_amount')
+    )
+
+    context = {
+        'store': store,
+        'orders': orders,
+        'total_orders': totals['total_orders'] or 0,
+        'total_commission': totals['total_commission'] or Decimal('0.00'),
+    }
+
+    return render(
+        request,
+        'store/store_payouts.html',
+        context
+    )
+    

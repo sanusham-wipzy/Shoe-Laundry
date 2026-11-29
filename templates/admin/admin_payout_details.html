@@ -1,0 +1,311 @@
+
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="mb-3" aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">
+            <a href="{% url 'admin_home' %}">Main</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a href="{% url 'admin_monthly_payouts' %}">Payouts</a>
+        </li>
+        <li class="breadcrumb-item active">Payout Details</li>
+    </ol>
+</nav>
+
+<!-- Page Heading -->
+<div class="mb-4">
+    <h2 class="text-bold text-body-emphasis">Monthly Payout Details</h2>
+    <p class="text-body-tertiary">
+        Commission details for MONTHLY ({{ month_label }})
+    </p>
+</div>
+
+<!-- Summary Card -->
+<div class="row g-3 mb-4">
+
+    <div class="col-xl-4 col-md-6">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">
+                    Total Orders
+                </div>
+                <h3 class="text-primary fw-bold mb-0">
+                    {{ total_orders }}
+                </h3>
+                <i class="fas fa-shopping-bag display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#0a58ca; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">
+                    Total Commission
+                </div>
+                <h3 class="text-success fw-bold mb-0">
+                    ₹{{ total_commission|floatformat:2 }}
+                </h3>
+                <i class="fas fa-wallet display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#198754; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">
+                    Payout Period
+                </div>
+                <h5 class="fw-bold mb-0 text-body-emphasis">
+                    {{ start_date|date:"d M Y" }}
+                </h5>
+                <div class="fs-9 text-body-tertiary mt-1">
+                    To {{ end_date|date:"d M Y" }}
+                </div>
+                <i class="fas fa-calendar-alt display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#0dcaf0; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Search + Table -->
+<div id="payoutOrdersTable"
+     data-list='{"valueNames":["order_id","store","collection_point","commission","date"],"page":15,"pagination":true}'>
+
+    <!-- Search and Back Button -->
+    <div class="row align-items-center justify-content-between g-3 mb-4">
+
+        <div class="col-md-5 col-auto">
+            <div class="search-box">
+                <form class="position-relative" onsubmit="return false;">
+                    <input class="form-control search-input search"
+                           type="search"
+                           placeholder="Search order ID, store, collection point..."
+                           aria-label="Search" />
+                    <span class="fas fa-search search-box-icon"></span>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-7 col-auto d-flex flex-wrap gap-2 justify-content-md-end">
+
+            <span class="badge badge-phoenix badge-phoenix-success fs-9 px-3 py-2">
+                Total Commission: ₹{{ total_commission|floatformat:2 }}
+            </span>
+
+            <a href="{% url 'admin_monthly_payouts' %}"
+               class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>
+                Back to Payouts
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+
+        <div class="table-responsive scrollbar ms-n1 ps-1">
+
+            <table class="table table-sm fs-9 mb-0 align-middle">
+
+                <thead>
+                    <tr>
+                        <th class="align-middle ps-3" style="min-width:60px;">
+                            #
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="order_id"
+                            style="min-width:130px;">
+                            ORDER ID
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="store"
+                            style="min-width:190px;">
+                            STORE
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="collection_point"
+                            style="min-width:180px;">
+                            COLLECTION POINT
+                        </th>
+
+                        <th class="align-middle"
+                            style="min-width:110px;">
+                            COMMISSION %
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="commission"
+                            style="min-width:150px;">
+                            COMMISSION AMOUNT
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="date"
+                            style="min-width:140px;">
+                            DATE
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody class="list">
+
+                    {% for order in orders %}
+
+                    <tr class="hover-actions-trigger position-static">
+
+                        <!-- Serial Number -->
+                        <td class="align-middle ps-3 py-3">
+                            {{ forloop.counter }}
+                        </td>
+
+                        <!-- Order ID -->
+                        <td class="order_id align-middle py-3 white-space-nowrap">
+                            <a href="{% url 'admin_order_detail' order.pk %}"
+                               class="fw-bold text-primary text-decoration-none">
+                                {{ order.order_id }}
+                            </a>
+                        </td>
+
+                        <!-- Store -->
+                        <td class="store align-middle py-3 white-space-nowrap">
+
+                            {% if order.store %}
+
+                            <a href="{% url 'admin_store_detail' order.store.id %}"
+                               class="fw-semibold text-primary text-decoration-none">
+                                {{ order.store.store_name }}
+                            </a>
+
+                            <div class="fs-10 text-body-tertiary">
+                                {{ order.store.location }}
+                            </div>
+
+                            {% else %}
+
+                            <span class="text-body-tertiary">—</span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <!-- Collection Point -->
+                        <td class="collection_point align-middle py-3 white-space-nowrap">
+
+                            {% if order.collection_point %}
+
+                            <span class="fw-semibold text-body-highlight">
+                                {{ order.collection_point.collection_point_name }}
+                            </span>
+
+                            <div class="fs-10 text-body-tertiary">
+                                <span class="badge badge-phoenix badge-phoenix-primary">
+                                    Collection Point
+                                </span>
+                            </div>
+
+                            {% elif order.order_type == 'collection_point' %}
+
+                            <span class="text-body-tertiary">
+                                Independent / Not Available
+                            </span>
+
+                            {% else %}
+
+                            <span class="text-body-tertiary">—</span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <!-- Commission Percentage -->
+                        <td class="align-middle py-3 white-space-nowrap">
+
+                            <span class="badge badge-phoenix badge-phoenix-info">
+                                {{ order.commission_percentage_snapshot|floatformat:2 }}%
+                            </span>
+
+                        </td>
+
+                        <!-- Commission Amount -->
+                        <td class="commission align-middle py-3 white-space-nowrap">
+
+                            <span class="fw-bold text-success">
+                                ₹{{ order.commission_amount|floatformat:2 }}
+                            </span>
+
+                        </td>
+
+                        <!-- Date -->
+                        <td class="date align-middle py-3 white-space-nowrap">
+
+                            <span class="text-body-tertiary fw-semibold">
+                                {{ order.created_at|date:"d M Y" }}
+                            </span>
+
+                            <div class="fs-10 text-body-tertiary">
+                                {{ order.created_at|date:"h:i A" }}
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="7"
+                            class="text-center py-5 text-body-tertiary">
+                            <i class="fas fa-receipt fs-3 mb-2 d-block"></i>
+                            No commission records found for this month.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="d-flex justify-content-end mt-3">
+        <nav>
+            <ul class="pagination pagination-sm mb-0 list-pagination">
+
+            </ul>
+        </nav>
+    </div>
+
+</div>
+
+<!-- Payout Sidebar Active -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    var navLink = document.getElementById('nav26');
+
+    if (navLink) {
+        navLink.classList.add('active');
+    }
+
+});
+</script>
+
+{% endblock %}

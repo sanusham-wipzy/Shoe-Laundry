@@ -36,4 +36,16 @@ urlpatterns = [
     # Add to your urls.py
     path('sc/reviews/',                      views.sc_reviews,       name='sc_reviews'),
     path('sc/reviews/<int:review_id>/',      views.sc_review_detail, name='sc_review_detail'),
+
+    path(
+    'servicecentre/order/<int:pk>/create-status-video/',
+    views.sc_create_status_video_token,
+    name='sc_create_status_video_token'
+),
+
+path(
+    'servicecentre/status-video/<uuid:token>/',
+    views.sc_status_video_upload,
+    name='sc_status_video_upload'
+),
 ]

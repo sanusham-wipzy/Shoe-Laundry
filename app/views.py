@@ -801,6 +801,7 @@ def qr_customer_order(request, scanner_label):
 
             total_amount=grand_total,
 
+            paid_amount=paid_now,
             advance_amount=paid_now,
 
             pickup_date=None,
@@ -1227,7 +1228,9 @@ def index(request):
 
 # ── 2. ORDER DETAIL ───────────────────────────────────────────────────────────
 
+
 def order_detail(request, order_id):
+
     order = ServiceOrder_db.objects.filter(
         order_id=order_id
     ).select_related(
@@ -1241,7 +1244,10 @@ def order_detail(request, order_id):
         messages.error(request, 'Order not found.')
         return redirect('index')
 
+    # ==========================================
     # SECURITY CHECK
+    # ==========================================
+
     authorized_orders = request.session.get(
         'authorized_order_ids',
         []
@@ -1256,14 +1262,18 @@ def order_detail(request, order_id):
 
     customer = order.customer
 
-    # Items from ServiceOrderItem_db
+    # ==========================================
+    # ORDER ITEMS
+    # ==========================================
+
     items_qs = ServiceOrderItem_db.objects.filter(
         order=order
     ).select_related('service__category')
 
     items = []
+
     for item in items_qs:
-        # Fetch existing review for this item
+
         existing_review = ServiceOrderReview_db.objects.filter(
             order=order,
             order_item=item,
@@ -1271,18 +1281,32 @@ def order_detail(request, order_id):
         ).first()
 
         items.append({
-            'id':              item.id,
-            'service_name':    item.service.get_service_name_display() if item.service else '—',
-            'category':        item.service.category.category_name if item.service and item.service.category else '—',
-            'quantity':        item.quantity,
-            'price':           item.price,
-            'total':           item.total_price,
-            'notes':           item.notes,
+            'id': item.id,
+
+            'service_name': (
+                item.service.get_service_name_display()
+                if item.service else '—'
+            ),
+
+            'category': (
+                item.service.category.category_name
+                if item.service and item.service.category
+                else '—'
+            ),
+
+            'quantity': item.quantity,
+            'price': item.price,
+            'total': item.total_price,
+            'notes': item.notes,
             'existing_review': existing_review,
         })
 
-    # Fallback to single service FK if no items rows exist
+    # ==========================================
+    # FALLBACK SINGLE SERVICE
+    # ==========================================
+
     if not items and order.service:
+
         existing_review = ServiceOrderReview_db.objects.filter(
             order=order,
             order_item=None,
@@ -1290,117 +1314,368 @@ def order_detail(request, order_id):
         ).first()
 
         items = [{
-            'id':              None,
-            'service_name':    order.service.get_service_name_display(),
-            'category':        order.service.category.category_name if order.service.category else '—',
-            'quantity':        1,
-            'price':           order.service.service_price,
-            'total':           order.service.service_price,
-            'notes':           order.special_instructions,
+            'id': None,
+
+            'service_name': (
+                order.service.get_service_name_display()
+            ),
+
+            'category': (
+                order.service.category.category_name
+                if order.service.category else '—'
+            ),
+
+            'quantity': 1,
+            'price': order.service.service_price,
+            'total': order.service.service_price,
+            'notes': order.special_instructions,
             'existing_review': existing_review,
         }]
 
-    steps        = build_steps(order)
-    subtotal     = sum(i['total'] for i in items)
-    transactions = PaymentTransaction_db.objects.filter(order=order).order_by('created_at')
+    # ==========================================
+    # ORDER SUMMARY
+    # ==========================================
 
-    # Razorpay for balance payment
+    steps = build_steps(order)
+
+    subtotal = sum(
+        item['total'] for item in items
+    )
+
+    # ==========================================
+    # PAYMENT HISTORY
+    # ==========================================
+
+    transactions = PaymentTransaction_db.objects.filter(
+        order=order
+    ).order_by('created_at')
+
+    # ==========================================
+    # SERVICE CENTRE EXTRA CHARGES
+    # ==========================================
+
+    extra_charges = ExtraCharge_db.objects.filter(
+        order=order
+    ).order_by('-created_at')
+
+    # Keep old logs for reference / activity history
+    extra_charge_logs = order.status_logs.filter(
+        note__startswith='SC_EXTRA_CHARGE:'
+    ).order_by('-created_at')
+
+    # ==========================================
+    # BALANCE DUE
+    # ==========================================
+
+    balance = order.balance_due
+
+    # ==========================================
+    # RAZORPAY BALANCE PAYMENT
+    # ==========================================
+
     razorpay_order_id = ''
-    razorpay_key_id   = ''
-    razorpay_amount   = 0
-    balance           = order.balance_due
+    razorpay_key_id = ''
+    razorpay_amount = 0
 
     if balance and balance > 0 and RAZORPAY_AVAILABLE:
+
         try:
-            client   = get_razorpay_client()
+
+            client = get_razorpay_client()
+
             rz_order = client.order.create({
-                'amount':          int(balance * 100),
-                'currency':        'INR',
-                'receipt':         order.order_id,
+                'amount': int(balance * 100),
+                'currency': 'INR',
+                'receipt': order.order_id,
                 'payment_capture': 1,
             })
+
             razorpay_order_id = rz_order['id']
-            razorpay_key_id   = settings.RAZORPAY_KEY_ID
-            razorpay_amount   = int(balance * 100)
-        except Exception:
-            pass
+
+            razorpay_key_id = settings.RAZORPAY_KEY_ID
+
+            razorpay_amount = int(balance * 100)
+
+        except Exception as e:
+
+            print(
+                "RAZORPAY ORDER CREATION ERROR:",
+                str(e)
+            )
+
+    # ==========================================
+    # PAYMENT METHODS
+    # ==========================================
 
     payment_methods = [
-        ('upi',  '📱', 'UPI'),
-        ('cash', '💵', 'Cash'),
+        ('upi', '📱', 'UPI'),
     ]
+    status_videos = order.status_videos.filter(
+        video__isnull=False
+    ).exclude(
+        video=''
+    ).order_by('-uploaded_at')
+    # ==========================================
+    # RENDER PAGE
+    # ==========================================
 
-    return render(request, 'order_detail.html', {
-        'order':             order,
-        'customer':          customer,
-        'items':             items,
-        'subtotal':          subtotal,
-        'steps':             steps,
-        'transactions':      transactions,
-        'payment_methods':   payment_methods,
-        'razorpay_order_id': razorpay_order_id,
-        'razorpay_key_id':   razorpay_key_id,
-        'razorpay_amount':   razorpay_amount,
-        'payment_success':   request.GET.get('payment_success', ''),
-        'payment_error':     request.GET.get('payment_error', ''),
-    })
+    return render(
+        request,
+        'order_detail.html',
+        {
+            'order': order,
+            'customer': customer,
 
+            # ORDER ITEMS
+            'items': items,
+            'subtotal': subtotal,
+            'steps': steps,
+
+            # PAYMENT HISTORY
+            'transactions': transactions,
+
+            # EXTRA CHARGES
+            'extra_charge_logs': extra_charge_logs,
+            'extra_charges': extra_charges,
+            'status_videos': status_videos,
+
+            # PAYMENT DETAILS
+            'balance': balance,
+            'payment_methods': payment_methods,
+
+            # RAZORPAY
+            'razorpay_order_id': razorpay_order_id,
+            'razorpay_key_id': razorpay_key_id,
+            'razorpay_amount': razorpay_amount,
+
+            # PAYMENT MESSAGES
+            'payment_success': request.GET.get(
+                'payment_success', ''
+            ),
+
+            'payment_error': request.GET.get(
+                'payment_error', ''
+            ),
+        }
+    )
 # ── 3. RAZORPAY VERIFY ────────────────────────────────────────────────────────
+
 
 @csrf_exempt
 def razorpay_verify(request):
+
     if request.method != 'POST':
-        return JsonResponse({'success': False, 'message': 'POST required.'}, status=405)
+        return JsonResponse({
+            'success': False,
+            'message': 'POST required.'
+        }, status=405)
 
     try:
-        data          = json.loads(request.body)
+        import json
+
+        from decimal import Decimal
+        from django.db import transaction
+        from django.db.models import Sum
+
+        data = json.loads(request.body)
+
         rz_payment_id = data.get('razorpay_payment_id', '')
-        rz_order_id   = data.get('razorpay_order_id', '')
-        rz_signature  = data.get('razorpay_signature', '')
+        rz_order_id = data.get('razorpay_order_id', '')
+        rz_signature = data.get('razorpay_signature', '')
 
-        if not all([rz_payment_id, rz_order_id, rz_signature]):
-            return JsonResponse({'success': False, 'message': 'Missing payment parameters.'}, status=400)
+        # ==========================================
+        # VALIDATE PAYMENT PARAMETERS
+        # ==========================================
 
-        if not verify_razorpay_sig(rz_order_id, rz_payment_id, rz_signature):
-            return JsonResponse({'success': False, 'message': 'Payment verification failed.'}, status=400)
+        if not all([
+            rz_payment_id,
+            rz_order_id,
+            rz_signature
+        ]):
+            return JsonResponse({
+                'success': False,
+                'message': 'Missing payment parameters.'
+            }, status=400)
 
-        client   = get_razorpay_client()
-        rz_order = client.order.fetch(rz_order_id)
-        receipt  = rz_order.get('receipt', '')
+        # ==========================================
+        # VERIFY RAZORPAY SIGNATURE
+        # ==========================================
 
-        order = ServiceOrder_db.objects.filter(order_id=receipt).first()
-        if not order:
-            return JsonResponse({'success': False, 'message': 'Order not found.'}, status=404)
+        if not verify_razorpay_sig(
+            rz_order_id,
+            rz_payment_id,
+            rz_signature
+        ):
+            return JsonResponse({
+                'success': False,
+                'message': 'Payment verification failed.'
+            }, status=400)
 
-        paid_amount = Decimal(str(rz_order.get('amount', 0))) / 100
+        client = get_razorpay_client()
 
-        # Next transaction number
-        last_txn    = PaymentTransaction_db.objects.filter(order=order).order_by('-transaction_no').first()
-        next_txn_no = (last_txn.transaction_no + 1) if last_txn else 1
+        # ==========================================
+        # FETCH RAZORPAY PAYMENT
+        # ==========================================
 
-        # Determine payment type
-        new_total_paid = order.amount_paid + paid_amount
-        payment_type   = 'full' if new_total_paid >= order.grand_total else 'advance'
+        rz_payment = client.payment.fetch(rz_payment_id)
 
-        PaymentTransaction_db.objects.create(
-            order               = order,
-            transaction_no      = next_txn_no,
-            payment_type        = payment_type,
-            payment_method      = 'upi',
-            amount              = paid_amount,
-            razorpay_payment_id = rz_payment_id,
-            razorpay_order_id   = rz_order_id,
-            paid_by             = order.customer.customer_name if order.customer else 'Customer',
+        if rz_payment.get('order_id') != rz_order_id:
+            return JsonResponse({
+                'success': False,
+                'message': 'Payment order mismatch.'
+            }, status=400)
+
+        if rz_payment.get('status') != 'captured':
+            return JsonResponse({
+                'success': False,
+                'message': 'Payment is not captured yet.'
+            }, status=400)
+
+        paid_amount = (
+            Decimal(str(rz_payment.get('amount', 0))) /
+            Decimal('100')
         )
 
-        # Update order payment status & advance_amount
-        order.advance_amount = new_total_paid
-        if new_total_paid >= order.grand_total:
-            order.payment_status = 'Paid'
-            order.advance_amount = order.grand_total
-        else:
-            order.payment_status = 'Advance'
-        order.save()
+        if paid_amount <= Decimal('0.00'):
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid payment amount.'
+            }, status=400)
+
+        # ==========================================
+        # FETCH RAZORPAY ORDER / RECEIPT
+        # ==========================================
+
+        rz_order = client.order.fetch(rz_order_id)
+
+        receipt = rz_order.get('receipt', '')
+
+        order = ServiceOrder_db.objects.filter(
+            order_id=receipt
+        ).first()
+
+        if not order:
+            return JsonResponse({
+                'success': False,
+                'message': 'Order not found.'
+            }, status=404)
+
+        # ==========================================
+        # UPDATE PAYMENT SAFELY
+        # ==========================================
+
+        updated_extra_charges = 0
+
+        with transaction.atomic():
+
+            order = ServiceOrder_db.objects.select_for_update().get(
+                pk=order.pk
+            )
+
+            # Check existing transaction
+            existing_txn = PaymentTransaction_db.objects.filter(
+                razorpay_payment_id=rz_payment_id
+            ).first()
+
+            # Create transaction only if it does not exist
+            if not existing_txn:
+
+                last_txn = PaymentTransaction_db.objects.filter(
+                    order=order
+                ).order_by('-transaction_no').first()
+
+                next_txn_no = (
+                    last_txn.transaction_no + 1
+                    if last_txn
+                    else 1
+                )
+
+                payment_type = (
+                    'full'
+                    if paid_amount >= order.grand_total
+                    else 'advance'
+                )
+
+                PaymentTransaction_db.objects.create(
+                    order=order,
+                    transaction_no=next_txn_no,
+                    payment_type=payment_type,
+                    payment_method='upi',
+                    amount=paid_amount,
+                    razorpay_payment_id=rz_payment_id,
+                    razorpay_order_id=rz_order_id,
+                    paid_by=(
+                        order.customer.customer_name
+                        if order.customer
+                        else 'Customer'
+                    )
+                )
+
+            else:
+
+                # Make sure existing transaction belongs to this order
+                if existing_txn.order_id != order.id:
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Payment transaction mismatch.'
+                    }, status=400)
+
+            # ======================================
+            # RECALCULATE ACTUAL PAID AMOUNT
+            # ======================================
+
+            total_paid = PaymentTransaction_db.objects.filter(
+                order=order
+            ).aggregate(
+                total=Sum('amount')
+            )['total'] or Decimal('0.00')
+
+            order.paid_amount = min(
+                total_paid,
+                order.grand_total
+            )
+
+            # Keep advance amount synchronized
+            order.advance_amount = order.paid_amount
+
+            # ======================================
+            # UPDATE ORDER PAYMENT STATUS
+            # ======================================
+
+            if order.paid_amount >= order.grand_total:
+
+                order.payment_status = 'Paid'
+
+            elif order.paid_amount > Decimal('0.00'):
+
+                order.payment_status = 'Advance'
+
+            else:
+
+                order.payment_status = 'Pending'
+
+            order.save()
+
+            # ======================================
+            # UPDATE EXTRA CHARGE PAYMENT STATUS
+            # ======================================
+
+            # Mark Extra Charges as Paid only when
+            # the complete order amount is paid.
+
+            if total_paid >= order.grand_total:
+
+                updated_extra_charges = ExtraCharge_db.objects.filter(
+                    order=order,
+                    payment_status='Pending'
+                ).update(
+                    payment_status='Paid'
+                )
+
+        # ==========================================
+        # ACTIVITY LOG
+        # ==========================================
+
         log_activity(
             actor_name=(
                 order.customer.customer_name
@@ -1414,15 +1689,31 @@ def razorpay_verify(request):
                 f"Online payment of ₹{paid_amount} received "
                 f"for order {order.order_id}. "
                 f"Payment ID: {rz_payment_id}. "
-                f"Payment Status: {order.payment_status}."
+                f"Payment Status: {order.payment_status}. "
+                f"Extra Charges marked Paid: {updated_extra_charges}."
             )
         )
-        redirect_url = f'/order/{order.order_id}/?payment_success=Payment+of+₹{paid_amount}+received+successfully!'
-        return JsonResponse({'success': True, 'redirect': redirect_url})
+
+        # ==========================================
+        # SUCCESS RESPONSE
+        # ==========================================
+
+        redirect_url = (
+            f'/order/{order.order_id}/'
+            f'?payment_success=Payment+received+successfully!'
+        )
+
+        return JsonResponse({
+            'success': True,
+            'redirect': redirect_url
+        })
 
     except Exception as e:
-        return JsonResponse({'success': False, 'message': str(e)}, status=500)
 
+        return JsonResponse({
+            'success': False,
+            'message': str(e)
+        }, status=500)
 
 # ── 4. STATIC PAGES ───────────────────────────────────────────────────────────
 

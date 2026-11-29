@@ -48,6 +48,160 @@
     .dropdown-menu .dropdown-item.text-danger:hover {
         background-color: #fff1f1;
     }
+/* =========================================
+   SERVICE CENTRE NOTIFICATION DROPDOWN
+========================================= */
+
+.sc-notification-wrapper {
+    position: relative;
+}
+
+.sc-notification-link {
+    position: relative;
+}
+
+.sc-notification-badge {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 50px;
+    background: #ff4d4f;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+}
+
+/* Dropdown */
+.sc-notification-dropdown {
+    width: 350px !important;
+    max-width: calc(100vw - 20px);
+    padding: 0 !important;
+    margin-top: 8px !important;
+    border: 1px solid #e8eaf0 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.14) !important;
+    overflow: hidden !important;
+    max-height: 430px;
+    overflow-y: auto !important;
+}
+
+/* Header */
+.sc-notification-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 15px 16px !important;
+    background: #fff !important;
+    border-bottom: 1px solid #edf0f4 !important;
+}
+
+.sc-notification-header strong {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: #252b36 !important;
+}
+
+.sc-notification-header span {
+    font-size: 11px !important;
+    color: #9299a5 !important;
+}
+
+/* Each order row */
+.sc-notification-dropdown .sc-notification-item {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: 100% !important;
+    gap: 12px !important;
+    padding: 13px 15px !important;
+    background: #fff !important;
+    border: 0 !important;
+    border-bottom: 1px solid #f0f1f4 !important;
+    text-decoration: none !important;
+    white-space: normal !important;
+    transition: background 0.2s ease !important;
+}
+
+.sc-notification-dropdown .sc-notification-item:hover {
+    background: #f5f8ff !important;
+}
+
+/* Order icon */
+.sc-notification-icon {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    border-radius: 50% !important;
+    background: #eaf1ff !important;
+    color: #2878e8 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 15px !important;
+}
+
+/* Order information */
+.sc-notification-info {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: block !important;
+    line-height: 1.4 !important;
+}
+
+.sc-notification-info strong {
+    display: block !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #252b36 !important;
+    margin: 0 0 3px !important;
+}
+
+.sc-notification-info p {
+    display: block !important;
+    font-size: 12px !important;
+    color: #697386 !important;
+    margin: 0 0 3px !important;
+}
+
+.sc-notification-info span {
+    display: inline-block !important;
+    font-size: 11px !important;
+    color: #2878e8 !important;
+    margin: 0 !important;
+    text-transform: capitalize;
+}
+
+/* Arrow */
+.sc-notification-arrow {
+    flex: 0 0 auto !important;
+    color: #aab1bd !important;
+    font-size: 11px !important;
+}
+
+/* Empty state */
+.sc-notification-empty {
+    padding: 30px 15px !important;
+    text-align: center !important;
+    color: #9299a5 !important;
+}
+
+.sc-notification-empty i {
+    font-size: 22px !important;
+    margin-bottom: 8px !important;
+}
+
+.sc-notification-empty p {
+    font-size: 12px !important;
+    margin: 0 !important;
+}
 </style>
 </head>
 
@@ -84,20 +238,75 @@
                 <!-- Spacer to push bell and profile to the right -->
                 <div class="menu-spacer"></div>
 
-                <!-- Notification Bell -->
-                {% comment %} <div class="menu-item dropdown">
-                    <a href="#" data-bs-toggle="dropdown" data-display="static" class="menu-link">
-                        <div class="menu-icon"><i class="fa fa-bell nav-icon"></i></div>
-                        <div class="menu-label">0</div>
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-end dropdown-notification">
-                        <h6 class="dropdown-header text-body-emphasis mb-1">Notifications</h6>
-                        <div class="p-2 text-center mb-n1">
-                            <a href="#" class="text-body-emphasis text-opacity-50 text-decoration-none">See all</a>
-                        </div>
-                    </div>
-                </div> {% endcomment %}
+ <!-- Notification Bell -->
+<div class="menu-item dropdown sc-notification-wrapper">
 
+    <a href="#"
+       data-bs-toggle="dropdown"
+       data-display="static"
+       class="menu-link sc-notification-link">
+
+        <div class="menu-icon">
+            <i class="fa fa-bell nav-icon"></i>
+        </div>
+
+        {% if latest_orders %}
+        <span class="sc-notification-badge">
+            {{ latest_orders|length }}
+        </span>
+        {% endif %}
+
+    </a>
+
+    <div class="dropdown-menu dropdown-menu-end sc-notification-dropdown">
+
+        <div class="sc-notification-header">
+            <strong>Latest Orders</strong>
+            <span>Recent 5</span>
+        </div>
+
+        {% for order in latest_orders %}
+
+        <a href="{% url 'sc_order_detail' pk=order.pk %}"
+           class="sc-notification-item">
+
+            <div class="sc-notification-icon">
+                <i class="fa fa-shopping-bag"></i>
+            </div>
+
+            <div class="sc-notification-info">
+
+                <strong>Order #{{ order.order_id }}</strong>
+
+                <p>
+                    {% if order.customer %}
+                        {{ order.customer.customer_name }}
+                    {% else %}
+                        Guest Customer
+                    {% endif %}
+                </p>
+
+                <span>{{ order.order_status }}</span>
+
+            </div>
+
+            <div class="sc-notification-arrow">
+                <i class="fa fa-chevron-right"></i>
+            </div>
+
+        </a>
+
+        {% empty %}
+
+        <div class="sc-notification-empty">
+            <i class="fa fa-bell-slash"></i>
+            <p>No recent orders</p>
+        </div>
+
+        {% endfor %}
+
+    </div>
+</div>
                 <!-- ── Profile Dropdown ─────────────────────────── -->
                 <div class="menu-item dropdown">
                     <a href="#" data-bs-toggle="dropdown" data-display="static" class="menu-link">

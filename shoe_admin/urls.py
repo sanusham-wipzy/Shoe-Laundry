@@ -113,5 +113,16 @@ path('cp-orders/', views.admin_cp_orders, name='admin_cp_orders'),
     path('notifications/poll/', views.admin_notifications_poll, name='admin_notifications_poll'),
     path('notifications/stream/', views.admin_notifications_stream, name='admin_notifications_stream'),
     path('search/', views.admin_search, name='admin_search'),
+    # PAYOUTS
+path(
+    'payouts/',
+    views.admin_monthly_payouts,
+    name='admin_monthly_payouts'
+),
 
+path(
+    'payouts/<int:year>/<int:month>/',
+    views.admin_payout_details,
+    name='admin_payout_details'
+),
 ] 

@@ -111,7 +111,11 @@
         <a href="/cp-scan/{{ cp_code }}/" class="btn btn-primary">
             <i class="fa fa-plus" style="margin-right:8px;"></i> Add Another Item
         </a>
-
+<a href="{% url 'order_detail' order_id=order.order_id %}"
+   class="btn btn-secondary">
+    <i class="fa fa-location-dot" style="margin-right:8px;"></i>
+    Track Order
+</a>
         <div class="next-steps">
             <div class="next-step">
                 <div class="step-num">1</div>

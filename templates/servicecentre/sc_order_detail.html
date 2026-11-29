@@ -281,6 +281,7 @@
                     <form method="POST" id="scStatusForm">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="sc_status_update">
+                        <input type="hidden" name="status_video_token" id="statusVideoToken">
 
                         <div class="row g-3">
                             <div class="col-12">
@@ -326,6 +327,36 @@
                             </div>
                         </div>
                     </form>
+
+                    <!-- STATUS VIDEO QR MODAL (separate from product media and scanner QR) -->
+                    <div id="statusVideoModal" class="status-video-modal" aria-hidden="true">
+                        <div class="status-video-modal-card">
+                            <button type="button" class="status-video-close" onclick="closeStatusVideoModal()" aria-label="Close">&times;</button>
+                            <h5 id="statusVideoTitle" class="fw-bold mb-2">Upload Status Video</h5>
+                            <p class="text-muted small mb-3">Scan this QR code with your mobile phone, or copy the upload link.</p>
+                            <img id="statusVideoQR" src="" alt="Status video upload QR code">
+                            <button type="button" class="btn btn-outline-dark w-100 mt-3" id="copyStatusVideoLinkBtn" onclick="copyStatusVideoLink()">
+                                <i class="fa fa-copy me-1"></i> Copy Upload URL
+                            </button>
+
+                            <div class="my-3 d-flex align-items-center gap-2">
+                                <hr class="flex-grow-1"><span class="small text-muted fw-semibold">OR UPLOAD HERE</span><hr class="flex-grow-1">
+                            </div>
+                            <form id="statusVideoDirectUploadForm" method="POST" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                <div class="text-start border rounded-3 p-3 bg-light">
+                                    <label for="statusVideoDirectFile" class="form-label fw-semibold mb-2">Select or record video</label>
+                                    <input type="file" id="statusVideoDirectFile" name="video" class="form-control" accept="video/*" capture="environment" required>
+                                </div>
+                                <button type="submit" id="statusVideoDirectUploadBtn" class="btn btn-primary w-100 mt-2">
+                                    <i class="fa fa-upload me-1"></i> Upload Video Here
+                                </button>
+                            </form>
+                            <div id="statusVideoUploadState" class="small text-muted mt-3">
+                                Upload using QR/link or select a video above. Status updates automatically after upload.
+                            </div>
+                        </div>
+                    </div>
 
                     {% endif %}
 
@@ -581,6 +612,56 @@
             {% endif %}
             {% endwith %}
 
+            <!-- SERVICE CENTRE STATUS VIDEOS -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-video text-primary"></i>
+                    <h6 class="mb-0 fw-bold">Service Centre Videos</h6>
+                    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary">
+                        {{ status_videos|length }} uploaded
+                    </span>
+                </div>
+                <div class="card-body">
+                    {% for video_record in status_videos %}
+                        {% if video_record.video %}
+                        <div class="border rounded-3 p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                <strong>
+                                    {% if video_record.status == 'order_received' %}
+                                        Order Received - Unboxing Video
+                                    {% elif video_record.status == 'ready_for_delivery' %}
+                                        Ready for Delivery - Packing Video
+                                    {% else %}
+                                        {{ video_record.status|title }}
+                                    {% endif %}
+                                </strong>
+                                <span class="badge bg-success">Uploaded</span>
+                            </div>
+                            <video controls preload="metadata"
+                                   style="width:100%;max-height:360px;background:#000;border-radius:8px;">
+                                <source src="{{ video_record.video.url }}">
+                                Your browser does not support video playback.
+                            </video>
+                            {% if video_record.note %}
+                            <p class="small text-muted mt-2 mb-1">{{ video_record.note }}</p>
+                            {% endif %}
+                            {% if video_record.uploaded_at %}
+                            <div class="small text-muted mt-2">
+                                <i class="fa fa-clock me-1"></i>
+                                {{ video_record.uploaded_at|date:"d M Y, h:i A" }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    {% empty %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="fa fa-video fa-2x mb-2 d-block opacity-25"></i>
+                            <p class="mb-0">No Service Centre videos uploaded yet.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
             <!-- ADMIN STATUS HISTORY (read-only) -->
             {% comment %} <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
@@ -772,7 +853,121 @@
                     {% endif %}
                 </div>
             </div> {% endcomment %}
+<!-- EXTRA CHARGE SECTION -->
+<div class="card mb-4">
 
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fa fa-plus-circle me-2"></i>
+            Add Extra Charge
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <input
+                type="hidden"
+                name="action"
+                value="add_extra_charge"
+            >
+
+            <div class="mb-3">
+                <label class="form-label">
+                    Extra Amount (₹)
+                </label>
+
+                <input
+                    type="number"
+                    name="extra_amount"
+                    class="form-control"
+                    placeholder="Enter extra amount"
+                    min="0.01"
+                    max="100000"
+                    step="0.01"
+                    required
+                >
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">
+                    Reason / Note
+                </label>
+
+                <textarea
+                    name="extra_note"
+                    class="form-control"
+                    rows="3"
+                    placeholder="Explain why this extra charge is required..."
+                    required
+                ></textarea>
+            </div>
+
+            <button
+                type="submit"
+                class="btn btn-primary"
+            >
+                <i class="fa fa-paper-plane me-1"></i>
+                Save Extra Charge
+            </button>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- EXISTING EXTRA CHARGES -->
+<div class="card mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">Added Extra Charges</h5>
+    </div>
+
+    <div class="card-body">
+
+        {% for log in order.status_logs.all %}
+
+            {% if log.note|slice:":16" == "SC_EXTRA_CHARGE" %}
+
+                {% with parts=log.note|cut:"SC_EXTRA_CHARGE|" %}
+
+                <div class="border rounded p-3 mb-2">
+
+                    <h6 class="text-primary">
+                        Extra Charge
+                    </h6>
+
+                    <strong>
+                        ₹{{ parts }}
+                    </strong>
+
+                    <small class="text-muted d-block mt-2">
+                        Added by: {{ log.updated_by }}
+                    </small>
+
+                    <small class="text-muted">
+                        {{ log.created_at|date:"d M Y, h:i A" }}
+                    </small>
+
+                </div>
+
+                {% endwith %}
+
+            {% endif %}
+
+        {% empty %}
+
+            <p class="text-muted mb-0">
+                No extra charges added.
+            </p>
+
+        {% endfor %}
+
+    </div>
+</div>
             <!-- DELIVERY INFO -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
@@ -1231,6 +1426,14 @@
     }
     .txn-footer-value { font-size:15px; font-weight:800; }
     .txn-empty { text-align:center; padding:28px 20px; color:#94a3b8; font-size:13px; }
+
+/* Status video QR modal */
+.status-video-modal { display:none; position:fixed; inset:0; z-index:100000; background:rgba(15,23,42,.72); padding:18px; align-items:center; justify-content:center; }
+.status-video-modal.show { display:flex; }
+.status-video-modal-card { position:relative; width:100%; max-width:430px; max-height:90vh; overflow:auto; background:#fff; color:#1f2937; border-radius:16px; padding:26px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+.status-video-modal-card img { display:block; width:230px; height:230px; object-fit:contain; margin:12px auto; }
+.status-video-close { position:absolute; right:12px; top:8px; border:0; background:transparent; font-size:28px; line-height:1; color:#64748b; }
+
 </style>
 
 <script>
@@ -1245,25 +1448,230 @@ function toggleNoteField(val) {
     if (!show) input.value = '';
 }
 
-/* ── Validate before submit ── */
+/* ── Status video QR workflow ── */
 const scForm = document.getElementById('scStatusForm');
-if (scForm) {
-    scForm.addEventListener('submit', function (e) {
-        const select = document.getElementById('scStatusSelect');
-        if (!select.value) {
+const scStatusSelect = document.getElementById('scStatusSelect');
+const statusTokenInput = document.getElementById('statusVideoToken');
+
+let statusVideoCreating = false;
+let currentStatusVideoUploadUrl = '';
+
+function scEl(id) {
+    return document.getElementById(id);
+}
+
+if (scForm && scStatusSelect) {
+    scForm.addEventListener('submit', async function (e) {
+        const selected = scStatusSelect.value;
+
+        if (!selected) {
             e.preventDefault();
             alert('Please select a service stage first.');
             return;
         }
-        if (select.value === 'other') {
-            const note = document.getElementById('scNoteInput').value.trim();
-            if (!note) {
+
+        if (selected === 'other') {
+            const note = scEl('scNoteInput');
+            if (!note || !note.value.trim()) {
                 e.preventDefault();
                 alert('Please add a note when selecting "Other".');
-                document.getElementById('scNoteInput').focus();
+                if (note) note.focus();
+                return;
             }
         }
+
+        // These two statuses require a video. Open QR modal instead of
+        // saving the status immediately. The upload endpoint saves status.
+        if (!['order_received', 'ready_for_delivery'].includes(selected)) {
+            return;
+        }
+
+        e.preventDefault();
+
+        if (statusVideoCreating) return;
+        statusVideoCreating = true;
+
+        const submitButton = scForm.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
+
+        try {
+            const body = new FormData();
+            body.append('status', selected);
+
+            const noteInput = scEl('scNoteInput');
+            if (noteInput && noteInput.value.trim()) {
+                body.append('note', noteInput.value.trim());
+            }
+
+            const csrfInput = scForm.querySelector('[name="csrfmiddlewaretoken"]');
+
+            const response = await fetch("{% url 'sc_create_status_video_token' order.pk %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfInput ? csrfInput.value : '',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.upload_url || !data.qr_url) {
+                throw new Error(data.error || 'Could not create upload link.');
+            }
+
+            if (statusTokenInput) statusTokenInput.value = data.token || '';
+
+            const title = scEl('statusVideoTitle');
+            const qr = scEl('statusVideoQR');
+            const directForm = scEl('statusVideoDirectUploadForm');
+            const fileInput = scEl('statusVideoDirectFile');
+            const uploadButton = scEl('statusVideoDirectUploadBtn');
+            const uploadState = scEl('statusVideoUploadState');
+            const modal = scEl('statusVideoModal');
+
+            if (!title || !qr || !directForm || !fileInput || !uploadButton || !uploadState || !modal) {
+                throw new Error('Status video modal is incomplete. Check the modal HTML element IDs.');
+            }
+
+            title.textContent = selected === 'order_received'
+                ? 'Order Received - Unboxing Video'
+                : 'Ready for Delivery - Packing Video';
+
+            qr.src = data.qr_url;
+            currentStatusVideoUploadUrl = data.upload_url;
+            directForm.action = data.direct_upload_url || data.upload_url;
+            fileInput.value = '';
+            fileInput.disabled = false;
+            uploadButton.disabled = false;
+            uploadButton.innerHTML = '<i class="fa fa-upload me-1"></i> Upload Video Here';
+
+            uploadState.textContent = 'Scan the QR, copy the upload link, or upload a video here. Status updates automatically after successful upload.';
+            uploadState.className = 'small text-muted mt-3';
+
+            modal.classList.add('show');
+            modal.setAttribute('aria-hidden', 'false');
+
+        } catch (err) {
+            alert(err.message || 'Could not start video upload.');
+        } finally {
+            statusVideoCreating = false;
+            if (submitButton) submitButton.disabled = false;
+        }
     });
+}
+
+// Direct upload from the modal uses fetch and expects JSON.
+// On success, the existing order detail page is opened again with updated status.
+const directUploadForm = scEl('statusVideoDirectUploadForm');
+
+if (directUploadForm) {
+    directUploadForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const fileInput = scEl('statusVideoDirectFile');
+        const uploadButton = scEl('statusVideoDirectUploadBtn');
+        const uploadState = scEl('statusVideoUploadState');
+
+        if (!fileInput || !fileInput.files || !fileInput.files.length) {
+            alert('Please select or record a video first.');
+            return;
+        }
+
+        const file = fileInput.files[0];
+        if (!file.type || !file.type.startsWith('video/')) {
+            alert('Please select a valid video file.');
+            return;
+        }
+
+        if (!this.action) {
+            alert('Upload URL is not ready. Please reopen the status modal.');
+            return;
+        }
+
+        const formData = new FormData(this);
+
+        uploadButton.disabled = true;
+        fileInput.disabled = true;
+        uploadButton.textContent = 'Uploading... Please wait';
+        uploadState.textContent = 'Video uploading. Please keep this page open...';
+        uploadState.className = 'small text-muted mt-3';
+
+        try {
+            const response = await fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                throw new Error('Server did not return a valid upload response. Check the upload URL and Django view.');
+            }
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Video upload failed.');
+            }
+
+            uploadState.textContent = 'Video uploaded successfully. Updating order status...';
+            uploadState.className = 'small text-success fw-semibold mt-3';
+
+            window.location.href = data.redirect_url || window.location.href;
+
+        } catch (err) {
+            uploadState.textContent = err.message || 'Video upload failed. Please try again.';
+            uploadState.className = 'small text-danger mt-3';
+
+            uploadButton.disabled = false;
+            fileInput.disabled = false;
+            uploadButton.innerHTML = '<i class="fa fa-upload me-1"></i> Try Upload Again';
+        }
+    });
+}
+
+function closeStatusVideoModal() {
+    const modal = scEl('statusVideoModal');
+    if (modal) {
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+}
+
+function copyStatusVideoLink() {
+    if (!currentStatusVideoUploadUrl) {
+        alert('Upload URL is not ready yet.');
+        return;
+    }
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(currentStatusVideoUploadUrl)
+            .then(() => alert('One-time upload URL copied.'))
+            .catch(() => fallbackCopyStatusVideoLink());
+    } else {
+        fallbackCopyStatusVideoLink();
+    }
+}
+
+function fallbackCopyStatusVideoLink() {
+    const temp = document.createElement('textarea');
+    temp.value = currentStatusVideoUploadUrl;
+    temp.style.position = 'fixed';
+    temp.style.opacity = '0';
+    document.body.appendChild(temp);
+    temp.select();
+
+    try {
+        document.execCommand('copy');
+        alert('One-time upload URL copied.');
+    } catch (err) {
+        alert('Could not copy the URL. Please try again.');
+    }
+
+    temp.remove();
 }
 
 /* ── Media lightbox ── */

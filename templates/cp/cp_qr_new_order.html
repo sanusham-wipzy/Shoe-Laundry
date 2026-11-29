@@ -781,7 +781,7 @@
 <input type="hidden" name="razorpay_order_id" id="rz_order_id" value="">
 <input type="hidden" name="razorpay_signature" id="rz_signature" value="">
 
-<input type="hidden" name="delivery_charge" value="150">
+<input type="hidden" name="delivery_charge" value="0">
 
 <div id="hidden-file-inputs"></div>
 
@@ -1031,6 +1031,7 @@
 
 
 <!-- ========================================================= -->
+<!-- ========================================================= -->
 <!-- 4 DELIVERY -->
 <!-- ========================================================= -->
 
@@ -1071,73 +1072,56 @@
         type="hidden"
         name="delivery_type"
         id="delivery-type-input"
-        value="store">
+        value="{{ form_data.delivery_type|default:'store' }}">
 
-    <div class="row2">
+    <div id="home-fields" style="display:none;">
+
+        <div class="row2">
+
+            <div class="field">
+
+                <label>
+                    City
+                    <span class="required">*</span>
+                </label>
+
+                <input
+                    type="text"
+                    name="delivery_city"
+                    id="delivery-city"
+                    placeholder="Customer's city"
+                    value="{{ form_data.delivery_city|default:'' }}">
+
+            </div>
+
+            <div class="field">
+
+                <label>Pincode</label>
+
+                <input
+                    type="text"
+                    name="delivery_pincode"
+                    id="delivery-pincode"
+                    placeholder="6-digit pincode"
+                    value="{{ form_data.delivery_pincode|default:'' }}"
+                    maxlength="10"
+                    inputmode="numeric">
+
+            </div>
+
+        </div>
 
         <div class="field">
 
             <label>
-                City
+                Delivery Address
                 <span class="required">*</span>
             </label>
 
-            <input
-                type="text"
-                name="delivery_city"
-                placeholder="Customer's city"
-                value="{{ form_data.delivery_city|default:'' }}"
-                required>
-
-        </div>
-
-        <div class="field">
-
-            <label>Pincode</label>
-
-            <input
-                type="text"
-                name="delivery_pincode"
-                id="delivery-pincode"
-                placeholder="6-digit pincode"
-                value="{{ form_data.delivery_pincode|default:'' }}"
-                maxlength="10"
-                inputmode="numeric">
-
-        </div>
-
-    </div>
-
-    <div id="home-fields" style="display:none;">
-
-        <div class="field">
-
-            <label>Delivery Address</label>
-
             <textarea
                 name="delivery_address"
-                placeholder="Full address for home delivery">{{ form_data.delivery_address|default:'' }}</textarea>
-
-        </div>
-
-    </div>
-
-    <div class="field">
-
-        <label>Delivery Charge</label>
-
-        <div class="delivery-fixed">
-
-            <i class="fa fa-tag"
-               style="color:#2563eb;"></i>
-
-            <span class="amount">
-                ₹150.00
-            </span>
-
-            <span class="note">
-                Standard charge — fixed
-            </span>
+                id="delivery-address"
+                placeholder="Customer's full delivery address">{{ form_data.delivery_address|default:'' }}</textarea>
 
         </div>
 
@@ -1146,7 +1130,6 @@
 </div>
 
 
-<!-- ========================================================= -->
 <!-- 5 MEDIA -->
 <!-- ========================================================= -->
 
@@ -1223,6 +1206,7 @@
 
 
 <!-- ========================================================= -->
+<!-- ========================================================= -->
 <!-- 6 SUMMARY -->
 <!-- ========================================================= -->
 
@@ -1238,41 +1222,12 @@
         <span id="sum-services">₹0.00</span>
     </div>
 
-    <div class="price-row">
-        <span>Delivery Charge</span>
-        <span>₹150.00</span>
-    </div>
-
-    <div class="price-row fee-row">
-
-        <span>
-            Gateway Fee (2%)
-        </span>
-
-        <span id="sum-rz-fee">
-            ₹0.00
-        </span>
-
-    </div>
-
-    <div class="price-row fee-row">
-
-        <span>
-            GST on Gateway Fee (18%)
-        </span>
-
-        <span id="sum-rz-gst">
-            ₹0.00
-        </span>
-
-    </div>
-
     <div class="price-row total">
 
         <span>Grand Total</span>
 
         <span id="sum-total">
-            ₹150.00
+            ₹0.00
         </span>
 
     </div>
@@ -1287,140 +1242,19 @@
 <div class="section">
 
     <div class="section-title">
-
         <i class="fa fa-credit-card"></i>
-
-        Payment
-
+        Online Payment
     </div>
 
+    <div class="online-notice">
 
-    <!-- PAYMENT METHOD -->
+        <i class="fa fa-shield-halved"></i>
 
-    <div class="payment-methods">
-
-        <div
-            class="payment-method active"
-            id="method-online"
-            onclick="setPaymentMethod('online')">
-            <i class="fa fa-mobile-screen-button"></i>
-            <strong>Online / UPI</strong>
-            <small>Google Pay · UPI · Card</small>
-        </div>
-
-        <div
-            class="payment-method cash"
-            id="method-cash-hand"
-            onclick="setPaymentMethod('cash_on_hand')">
-            <i class="fa fa-money-bill-wave"></i>
-            <strong>Cash on Hand</strong>
-            <small>Payment at Store</small>
-        </div>
-
-        <div
-            class="payment-method cash"
-            id="method-cod"
-            onclick="setPaymentMethod('cash_on_delivery')">
-            <i class="fa fa-truck"></i>
-            <strong>Cash on Delivery</strong>
-            <small>Collect on Delivery</small>
-        </div>
+        Pay securely through Razorpay.
+        UPI, Google Pay, Cards and Net Banking are supported.
+        Full payment is required to place the order.
 
     </div>
-
-
-    <!-- UPI PAYMENT OPTIONS -->
-
-    <div id="upi-payment-section">
-
-        <div class="online-notice">
-
-            <i class="fa fa-shield-halved"></i>
-
-            Pay securely through Razorpay.
-            UPI, Google Pay, Cards and Net Banking are supported.
-
-        </div>
-
-
-        <div class="pay-type-row">
-
-            <div
-                class="pay-type-btn active"
-                id="btn-full"
-                onclick="setPayType('full')">
-
-                <i class="fa fa-circle-check"></i>
-
-                Full Payment
-
-            </div>
-
-
-            <div
-                class="pay-type-btn"
-                id="btn-advance"
-                onclick="setPayType('advance')">
-
-                <i class="fa fa-hand-holding-dollar"></i>
-
-                Pay Advance
-
-            </div>
-
-        </div>
-
-
-        <div
-            class="advance-wrap"
-            id="advance-wrap">
-
-            <div class="field">
-
-                <label>
-                    Advance Amount (₹)
-                    <span class="required">*</span>
-                </label>
-
-                <input
-                    type="number"
-                    id="advance-amount-input"
-                    min="1"
-                    step="1"
-                    placeholder="Minimum 50%"
-                    oninput="onAdvanceInput()">
-
-                <div
-                    class="advance-min-hint"
-                    id="advance-min-hint">
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- CASH NOTICE -->
-
-    <div
-        class="cash-notice"
-        id="cash-notice">
-
-        <i class="fa fa-circle-info"></i>
-
-        <strong id="cash-notice-title">Cash on Hand:</strong>
-        <span id="cash-notice-text">
-            Customer will pay the pending amount at the Store.
-            The Collection Point order is sent to the Store first,
-            and the Store can then forward it to the Service Centre.
-        </span>
-
-    </div>
-
-
-    <!-- PAYMENT SUMMARY -->
 
     <div class="pay-summary">
 
@@ -1428,43 +1262,7 @@
 
             <span>Services Subtotal</span>
 
-            <span id="ps-services">
-                ₹0.00
-            </span>
-
-        </div>
-
-        <div class="pay-sum-row">
-
-            <span>Delivery Charge</span>
-
-            <span>
-                ₹150.00
-            </span>
-
-        </div>
-
-        <div
-            class="pay-sum-row fee-sub"
-            id="gateway-fee-summary">
-
-            <span>Gateway Fee (2%)</span>
-
-            <span id="ps-rz-fee">
-                ₹0.00
-            </span>
-
-        </div>
-
-        <div
-            class="pay-sum-row fee-sub"
-            id="gateway-gst-summary">
-
-            <span>GST on Fee (18%)</span>
-
-            <span id="ps-rz-gst">
-                ₹0.00
-            </span>
+            <span id="ps-services">₹0.00</span>
 
         </div>
 
@@ -1472,53 +1270,24 @@
 
             <span>Order Total</span>
 
-            <span id="ps-grand">
-                ₹150.00
-            </span>
+            <span id="ps-grand">₹0.00</span>
 
         </div>
-
-
-        <div
-            class="pay-sum-row"
-            id="ps-balance-row"
-            style="display:none;">
-
-            <span>
-                Balance After Payment
-            </span>
-
-            <span
-                id="ps-balance"
-                style="color:#dc2626;font-weight:700;">
-
-                ₹0.00
-
-            </span>
-
-        </div>
-
 
         <div class="pay-sum-row hl">
 
-            <span id="paying-label">
-                Paying Now
-            </span>
+            <span>Paying Now</span>
 
-            <span id="ps-paying-now">
-                ₹150.00
-            </span>
+            <span id="ps-paying-now">₹0.00</span>
 
         </div>
 
     </div>
-
 
     <div
         class="pay-status-box"
         id="pay-status-box">
     </div>
-
 
     <p
         class="rz-note"
@@ -1529,7 +1298,6 @@
         Secured by Razorpay · UPI · Cards · Net Banking
 
     </p>
-
 
     <button
         type="button"
@@ -1562,22 +1330,15 @@ const PAY_URL = '/cp-scan/payment/create/';
 
 const LOOKUP_URL = '/cp-scan/customer-lookup/';
 
-const DELIVERY_CHARGE = 150;
+const DELIVERY_CHARGE = 0;
 
-const RZ_FEE_RATE = 0.02;
-
-const RZ_GST_RATE = 0.18;
-
-const MIN_ADVANCE_PCT = 0.50;
-
-
-let grandTotal = DELIVERY_CHARGE;
+let grandTotal = 0;
 
 let servicesSubtotal = 0;
 
 let payType = 'full';
 
-let paymentMethod = 'upi';
+let paymentMethod = 'online';
 
 let mediaFiles = [];
 
@@ -1641,56 +1402,17 @@ function onPhoneInput(el) {
                     data.address || ''
                 );
 
-                if (data.delivery_city) {
+                // Copy the selected customer's saved address details.
+                const savedCity = data.delivery_city || data.city || '';
+                const savedPincode = data.delivery_pincode || data.pincode || '';
+                const savedAddress = data.delivery_address || data.address || '';
 
-                    document
-                        .querySelectorAll('input[name="delivery_city"]')
-                        .forEach(el => {
+                autoFill('delivery-city', savedCity);
+                autoFill('delivery-pincode', savedPincode);
+                autoFill('delivery-address', savedAddress);
 
-                            el.value = data.delivery_city;
-                            el.classList.add('autofilled');
-
-                        });
-
-                }
-
-                if (data.delivery_pincode) {
-
-                    const pin =
-                        document.getElementById('delivery-pincode');
-
-                    if (pin) {
-
-                        pin.value = data.delivery_pincode;
-                        pin.classList.add('autofilled');
-
-                    }
-
-                }
-
-                if (data.delivery_type) {
-
-                    setDelivery(data.delivery_type);
-
-                }
-
-                if (
-                    data.delivery_address &&
-                    data.delivery_type === 'home'
-                ) {
-
-                    document
-                        .querySelectorAll(
-                            'textarea[name="delivery_address"]'
-                        )
-                        .forEach(el => {
-
-                            el.value = data.delivery_address;
-                            el.classList.add('autofilled');
-
-                        });
-
-                }
+                // Do not force the customer's previous delivery choice.
+                // The current order's delivery type is selected separately.
 
                 card.className = 'customer-card found';
 
@@ -1942,399 +1664,72 @@ function removeMedia(id) {
 
 
 /* =========================================================
-   TOTALS
+   TOTALS - SERVICES ONLY (NO DELIVERY / GATEWAY FEES)
 ========================================================= */
-
-function computeFees(baseAmount) {
-
-    /*
-       Gateway fee applies only for online payment.
-       Cash payment does NOT add Razorpay fee.
-    */
-
-    if (paymentMethod === 'cash') {
-
-        return {
-            fee: 0,
-            gst: 0,
-            total: parseFloat(
-                baseAmount.toFixed(2)
-            )
-        };
-
-    }
-
-    const fee =
-        parseFloat(
-            (baseAmount * RZ_FEE_RATE).toFixed(2)
-        );
-
-    const gst =
-        parseFloat(
-            (fee * RZ_GST_RATE).toFixed(2)
-        );
-
-    const total =
-        parseFloat(
-            (baseAmount + fee + gst).toFixed(2)
-        );
-
-    return {
-        fee,
-        gst,
-        total
-    };
-}
-
-
-function minAdvance() {
-
-    return parseFloat(
-        (grandTotal * MIN_ADVANCE_PCT).toFixed(2)
-    );
-
-}
-
 
 function calcTotal() {
 
     servicesSubtotal = 0;
 
     document
-        .querySelectorAll(
-            'input[name="service_id"]:checked'
-        )
+        .querySelectorAll('input[name="service_id"]:checked')
         .forEach(cb => {
-
-            servicesSubtotal +=
-                parseFloat(
-                    cb.dataset.price || 0
-                );
-
+            servicesSubtotal += parseFloat(cb.dataset.price || 0);
         });
 
-    const baseTotal =
-        servicesSubtotal +
-        DELIVERY_CHARGE;
+    grandTotal = parseFloat(servicesSubtotal.toFixed(2));
 
-    const result =
-        computeFees(baseTotal);
+    document.getElementById('sum-services').textContent =
+        '₹' + servicesSubtotal.toFixed(2);
 
-    grandTotal = result.total;
-
-    document.getElementById(
-        'sum-services'
-    ).textContent =
-        '₹' +
-        servicesSubtotal.toFixed(2);
-
-    document.getElementById(
-        'sum-rz-fee'
-    ).textContent =
-        '₹' +
-        result.fee.toFixed(2);
-
-    document.getElementById(
-        'sum-rz-gst'
-    ).textContent =
-        '₹' +
-        result.gst.toFixed(2);
-
-    document.getElementById(
-        'sum-total'
-    ).textContent =
-        '₹' +
-        grandTotal.toFixed(2);
-
-    const advanceInput =
-        document.getElementById(
-            'advance-amount-input'
-        );
-
-    advanceInput.min =
-        minAdvance();
-
-    advanceInput.placeholder =
-        'Minimum ₹' +
-        minAdvance().toFixed(2) +
-        ' (50%)';
+    document.getElementById('sum-total').textContent =
+        '₹' + grandTotal.toFixed(2);
 
     updatePaySummary();
-
 }
 
 
 function updatePaySummary() {
 
-    const baseTotal =
-        servicesSubtotal +
-        DELIVERY_CHARGE;
+    document.getElementById('ps-services').textContent =
+        '₹' + servicesSubtotal.toFixed(2);
 
-    const result =
-        computeFees(baseTotal);
-
-    document.getElementById(
-        'ps-services'
-    ).textContent =
-        '₹' +
-        servicesSubtotal.toFixed(2);
-
-    document.getElementById(
-        'ps-rz-fee'
-    ).textContent =
-        '₹' +
-        result.fee.toFixed(2);
-
-    document.getElementById(
-        'ps-rz-gst'
-    ).textContent =
-        '₹' +
-        result.gst.toFixed(2);
-
-    document.getElementById(
-        'ps-grand'
-    ).textContent =
-        '₹' +
-        grandTotal.toFixed(2);
-
-
-    let payNow = grandTotal;
-
-    if (
-        paymentMethod === 'online' &&
-        payType === 'advance'
-    ) {
-
-        payNow =
-            parseFloat(
-                document.getElementById(
-                    'advance-amount-input'
-                ).value || 0
-            );
-
-        const balance =
-            Math.max(
-                grandTotal - payNow,
-                0
-            );
-
-        document.getElementById(
-            'ps-balance-row'
-        ).style.display =
-            payNow > 0
-            ? 'flex'
-            : 'none';
-
-        document.getElementById(
-            'ps-balance'
-        ).textContent =
-            '₹' +
-            balance.toFixed(2);
-
-    } else {
-
-        document.getElementById(
-            'ps-balance-row'
-        ).style.display = 'none';
-
-    }
-
-    const payingLabel = document.getElementById('paying-label');
-    if (paymentMethod === 'online') {
-        payingLabel.textContent = 'Paying Now';
-    } else {
-        payingLabel.textContent = 'Amount Due';
-        payNow = 0;
-        document.getElementById('ps-balance-row').style.display = 'flex';
-        document.getElementById('ps-balance').textContent =
-            '₹' + grandTotal.toFixed(2);
-    }
+    document.getElementById('ps-grand').textContent =
+        '₹' + grandTotal.toFixed(2);
 
     document.getElementById('ps-paying-now').textContent =
-        '₹' + payNow.toFixed(2);
+        '₹' + grandTotal.toFixed(2);
 
 }
 
 
 /* =========================================================
-   ADVANCE
+   PAYMENT METHOD - ONLINE ONLY
 ========================================================= */
 
-function onAdvanceInput() {
+function setPaymentMethod(method = 'online') {
 
-    updatePaySummary();
+    paymentMethod = 'online';
 
-    const amount =
-        parseFloat(
-            document.getElementById(
-                'advance-amount-input'
-            ).value || 0
-        );
+    document.getElementById('hid_payment_method').value = 'online';
+    document.getElementById('hid_payment_type').value = 'full';
+    document.getElementById('hid_advance_amount').value =
+        grandTotal.toFixed(2);
 
-    const minimum =
-        minAdvance();
-
-    const hint =
-        document.getElementById(
-            'advance-min-hint'
-        );
-
-    if (amount <= 0) {
-
-        hint.style.display = 'none';
-
-        return;
-    }
-
-    hint.style.display = 'block';
-
-    if (amount < minimum) {
-
-        hint.className =
-            'advance-min-hint err';
-
-        hint.innerHTML =
-            '<i class="fa fa-times-circle"></i> ' +
-            'Minimum advance is ₹' +
-            minimum.toFixed(2);
-
-    } else if (amount > grandTotal) {
-
-        hint.className =
-            'advance-min-hint err';
-
-        hint.innerHTML =
-            '<i class="fa fa-times-circle"></i> ' +
-            'Cannot exceed order total ₹' +
-            grandTotal.toFixed(2);
-
-    } else {
-
-        hint.className =
-            'advance-min-hint ok';
-
-        hint.innerHTML =
-            '<i class="fa fa-check-circle"></i> ' +
-            '₹' +
-            (grandTotal - amount).toFixed(2) +
-            ' balance remaining';
-
-    }
-
-}
-
-
-/* =========================================================
-   PAYMENT TYPE
-========================================================= */
-
-function setPayType(type) {
-
-    payType = type;
-
-    document
-        .getElementById('btn-full')
-        .classList.toggle(
-            'active',
-            type === 'full'
-        );
-
-    document
-        .getElementById('btn-advance')
-        .classList.toggle(
-            'active',
-            type === 'advance'
-        );
-
-    document
-        .getElementById('advance-wrap')
-        .style.display =
-            type === 'advance'
-            ? 'block'
-            : 'none';
-
-    if (type === 'full') {
-
-        document
-            .getElementById(
-                'advance-min-hint'
-            )
-            .style.display = 'none';
-
-    }
-
-    updatePaySummary();
-
-}
-
-
-/* =========================================================
-   PAYMENT METHOD
-========================================================= */
-
-function setPaymentMethod(method) {
-
-    paymentMethod = method;
-
-    document.getElementById('hid_payment_method').value = method;
-
-    document.getElementById('method-online').classList.toggle(
-        'active', method === 'online'
-    );
-    document.getElementById('method-cash-hand').classList.toggle(
-        'active', method === 'cash_on_hand'
-    );
-    document.getElementById('method-cod').classList.toggle(
-        'active', method === 'cash_on_delivery'
-    );
-
-    const isOnline = method === 'online';
-    const isCash = !isOnline;
-
-    document.getElementById('upi-payment-section').style.display =
-        isOnline ? 'block' : 'none';
-    document.getElementById('cash-notice').style.display =
-        isCash ? 'block' : 'none';
-
-    document.getElementById('gateway-fee-summary').style.display =
-        isOnline ? 'flex' : 'none';
-    document.getElementById('gateway-gst-summary').style.display =
-        isOnline ? 'flex' : 'none';
+    document.getElementById('rz-note').style.display = 'block';
 
     const button = document.getElementById('pay-btn');
-    const buttonText = document.getElementById('pay-btn-text');
+    button.classList.remove('cash-btn');
+
     const buttonIcon = button.querySelector('i');
-    const noticeTitle = document.getElementById('cash-notice-title');
-    const noticeText = document.getElementById('cash-notice-text');
-
-    if (isCash) {
-        button.classList.add('cash-btn');
-        buttonIcon.className = 'fa fa-money-bill-wave';
-        buttonText.textContent = 'Confirm Order';
-        document.getElementById('rz-note').style.display = 'none';
-
-        payType = 'full';
-        document.getElementById('hid_payment_type').value = 'full';
-        document.getElementById('hid_advance_amount').value = '0';
-
-        if (method === 'cash_on_hand') {
-            noticeTitle.textContent = 'Cash on Hand:';
-            noticeText.textContent =
-                'Payment is not collected at order creation. The order will be sent to Admin for customer contact, payment collection and approval before Service Centre processing.';
-        } else {
-            noticeTitle.textContent = 'Cash on Delivery:';
-            noticeText.textContent =
-                'Payment is not collected at order creation. The order will be sent to Admin for customer contact, payment collection and approval before Service Centre processing.';
-        }
-    } else {
-        button.classList.remove('cash-btn');
+    if (buttonIcon) {
         buttonIcon.className = 'fa fa-bolt';
-        buttonText.textContent = 'Pay & Place Order';
-        document.getElementById('rz-note').style.display = 'block';
-        document.getElementById('hid_payment_type').value = payType;
     }
 
-    calcTotal();
+    document.getElementById('pay-btn-text').textContent =
+        'Pay & Place Order';
+
+    updatePaySummary();
 }
 
 
@@ -2344,31 +1739,35 @@ function setPaymentMethod(method) {
 
 function setDelivery(type) {
 
-    document.getElementById(
-        'delivery-type-input'
-    ).value = type;
+    const deliveryType = type === 'home' ? 'home' : 'store';
 
-    document
-        .getElementById('tab-store')
-        .classList.toggle(
-            'active',
-            type === 'store'
-        );
+    document.getElementById('delivery-type-input').value = deliveryType;
 
-    document
-        .getElementById('tab-home')
-        .classList.toggle(
-            'active',
-            type === 'home'
-        );
+    document.getElementById('tab-store').classList.toggle(
+        'active',
+        deliveryType === 'store'
+    );
 
-    document
-        .getElementById('home-fields')
-        .style.display =
-            type === 'home'
-            ? 'block'
-            : 'none';
+    document.getElementById('tab-home').classList.toggle(
+        'active',
+        deliveryType === 'home'
+    );
 
+    const homeFields = document.getElementById('home-fields');
+    const city = document.getElementById('delivery-city');
+    const address = document.getElementById('delivery-address');
+
+    homeFields.style.display =
+        deliveryType === 'home' ? 'block' : 'none';
+
+    // Store pickup must not submit or validate delivery-only fields.
+    city.required = deliveryType === 'home';
+    address.required = deliveryType === 'home';
+
+    city.disabled = deliveryType !== 'home';
+    document.getElementById('delivery-pincode').disabled =
+        deliveryType !== 'home';
+    address.disabled = deliveryType !== 'home';
 }
 
 
@@ -2403,39 +1802,24 @@ function showStatus(type, message) {
 
 
 /* =========================================================
-   MAIN ORDER PROCESS
+   MAIN ORDER PROCESS - ONLINE FULL PAYMENT ONLY
 ========================================================= */
 
 function processOrder() {
-    if (grandTotal <= 0) {
-        alert('Please select at least one service.');
-        return;
-    }
 
-    if (paymentMethod === 'online') {
-        initiateOnlinePayment();
-        return;
-    }
+    const customerName =
+        document.getElementById('field-name').value.trim();
 
-    processCashOrder();
-}
-
-
-/* =========================================================
-   CASH / COD ORDER
-========================================================= */
-
-function processCashOrder() {
-    const customerName = document.getElementById('field-name').value.trim();
-    const phone = document.getElementById('field-phone').value.trim();
+    const phone =
+        document.getElementById('field-phone').value.trim();
 
     if (!customerName) {
         alert('Please enter customer name.');
         return;
     }
 
-    if (!phone) {
-        alert('Please enter phone number.');
+    if (phone.length !== 10) {
+        alert('Please enter a valid 10-digit phone number.');
         return;
     }
 
@@ -2444,35 +1828,36 @@ function processCashOrder() {
         return;
     }
 
-    const isCashOnHand = paymentMethod === 'cash_on_hand';
-    const methodLabel = isCashOnHand ? 'Cash on Hand' : 'Cash on Delivery';
-    const confirmationText = isCashOnHand
-        ? 'Payment is pending. The order will be sent to Admin for customer contact, payment collection and approval.'
-        : 'Payment is pending. The order will be sent to Admin for customer contact, payment collection and approval.';
+    const deliveryType =
+        document.getElementById('delivery-type-input').value;
 
-    // Cash/COD orders are created without any payment received.
-    document.getElementById('hid_payment_done').value = '0';
-    document.getElementById('hid_payment_method').value = paymentMethod;
+    if (deliveryType === 'home') {
+
+        if (!document.getElementById('delivery-city').value.trim()) {
+            alert('Please enter delivery city.');
+            return;
+        }
+
+        if (!document.getElementById('delivery-address').value.trim()) {
+            alert('Please enter delivery address.');
+            return;
+        }
+    }
+
+    if (grandTotal <= 0) {
+        alert('Please select at least one service.');
+        return;
+    }
+
+    paymentMethod = 'online';
+    payType = 'full';
+
+    document.getElementById('hid_payment_method').value = 'online';
     document.getElementById('hid_payment_type').value = 'full';
-    document.getElementById('hid_advance_amount').value = '0';
+    document.getElementById('hid_advance_amount').value =
+        grandTotal.toFixed(2);
 
-    document.getElementById('rz_payment_id').value = '';
-    document.getElementById('rz_order_id').value = '';
-    document.getElementById('rz_signature').value = '';
-
-    document.getElementById('processing-title').textContent =
-        'Order Sent to Admin';
-    document.getElementById('processing-sub').textContent =
-        isCashOnHand
-            ? 'Creating order and sending it to Admin for payment approval…'
-            : 'Creating order and sending it to Admin for payment approval…';
-
-    document.getElementById('processing-overlay').classList.add('show');
-    document.getElementById('pay-btn').disabled = true;
-
-    setTimeout(() => {
-        document.getElementById('orderForm').submit();
-    }, 300);
+    initiateOnlinePayment();
 }
 
 
@@ -2482,273 +1867,122 @@ function processCashOrder() {
 
 async function initiateOnlinePayment() {
 
-    let amount = grandTotal;
+    const amount = grandTotal;
 
-
-    if (payType === 'advance') {
-
-        amount =
-            parseFloat(
-                document.getElementById(
-                    'advance-amount-input'
-                ).value || 0
-            );
-
-        const minimum =
-            minAdvance();
-
-
-        if (amount <= 0) {
-
-            alert(
-                'Please enter an advance amount.'
-            );
-
-            return;
-        }
-
-
-        if (amount < minimum) {
-
-            alert(
-                'Minimum advance is ₹' +
-                minimum.toFixed(2)
-            );
-
-            return;
-        }
-
-
-        if (amount > grandTotal) {
-
-            alert(
-                'Advance cannot exceed ₹' +
-                grandTotal.toFixed(2)
-            );
-
-            return;
-        }
-
+    if (amount <= 0) {
+        alert('Please select at least one service.');
+        return;
     }
 
+    showStatus('loading', 'Creating online payment…');
 
-    showStatus(
-        'loading',
-        'Creating online payment…'
-    );
-
-
-    document.getElementById(
-        'pay-btn'
-    ).disabled = true;
-
+    const payButton = document.getElementById('pay-btn');
+    payButton.disabled = true;
 
     try {
 
-        const response =
-            await fetch(
-                PAY_URL,
-                {
-                    method: 'POST',
+        const response = await fetch(PAY_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrf()
+            },
+            body: JSON.stringify({
+                amount: Math.round(amount * 100),
+                receipt: 'cp_new_order'
+            })
+        });
 
-                    headers: {
-                        'Content-Type':
-                            'application/json',
+        const razorpayOrder = await response.json();
 
-                        'X-CSRFToken':
-                            getCsrf()
-                    },
-
-                    body: JSON.stringify({
-                        amount:
-                            Math.round(
-                                amount * 100
-                            ),
-
-                        receipt:
-                            'cp_new_order'
-                    })
-                }
+        if (!response.ok || razorpayOrder.error) {
+            throw new Error(
+                razorpayOrder.error || 'Unable to create payment order.'
             );
-
-
-        const razorpayOrder =
-            await response.json();
-
-
-        if (razorpayOrder.error) {
-
-            showStatus(
-                'error',
-                razorpayOrder.error
-            );
-
-            document.getElementById(
-                'pay-btn'
-            ).disabled = false;
-
-            return;
         }
 
-
-        document.getElementById(
-            'pay-status-box'
-        ).className =
+        document.getElementById('pay-status-box').className =
             'pay-status-box';
 
-
-        new Razorpay({
+        const options = {
 
             key: RAZORPAY_KEY,
+            amount: razorpayOrder.amount,
+            currency: razorpayOrder.currency,
 
-            amount:
-                razorpayOrder.amount,
-
-            currency:
-                razorpayOrder.currency,
-
-            name:
-                'Shoe Laundry Pro',
-
-            description:
-                payType === 'full'
-                ? 'Full Payment'
-                : 'Advance Payment',
-
-            order_id:
-                razorpayOrder.id,
-
+            name: 'Shoe Laundry Pro',
+            description: 'Full Order Payment',
+            order_id: razorpayOrder.id,
 
             prefill: {
-
-                name:
-                    document.getElementById(
-                        'field-name'
-                    )?.value || '',
-
-                contact:
-                    document.getElementById(
-                        'field-phone'
-                    ).value,
-
-                email:
-                    document.getElementById(
-                        'field-email'
-                    )?.value || ''
-
+                name: document.getElementById('field-name').value || '',
+                contact: document.getElementById('field-phone').value || '',
+                email: document.getElementById('field-email').value || ''
             },
-
 
             theme: {
                 color: '#2563eb'
             },
 
-
             handler: function(result) {
 
-                document.getElementById(
-                    'hid_payment_done'
-                ).value = '1';
+                document.getElementById('hid_payment_done').value = '1';
+                document.getElementById('hid_payment_type').value = 'full';
+                document.getElementById('hid_payment_method').value = 'online';
+                document.getElementById('hid_advance_amount').value =
+                    grandTotal.toFixed(2);
 
-
-                document.getElementById(
-                    'hid_payment_type'
-                ).value = payType;
-
-
-                document.getElementById(
-                    'hid_payment_method'
-                ).value = 'online';
-
-
-                document.getElementById(
-                    'hid_advance_amount'
-                ).value = amount;
-
-
-                document.getElementById(
-                    'rz_payment_id'
-                ).value =
+                document.getElementById('rz_payment_id').value =
                     result.razorpay_payment_id;
 
-
-                document.getElementById(
-                    'rz_order_id'
-                ).value =
+                document.getElementById('rz_order_id').value =
                     result.razorpay_order_id;
 
-
-                document.getElementById(
-                    'rz_signature'
-                ).value =
+                document.getElementById('rz_signature').value =
                     result.razorpay_signature;
 
-
-                document.getElementById(
-                    'processing-title'
-                ).textContent =
+                document.getElementById('processing-title').textContent =
                     'Payment Confirmed!';
 
-
-                document.getElementById(
-                    'processing-sub'
-                ).textContent =
+                document.getElementById('processing-sub').textContent =
                     'Creating your order, please wait…';
 
-
-                document
-                    .getElementById(
-                        'processing-overlay'
-                    )
-                    .classList.add('show');
-
+                document.getElementById('processing-overlay').classList.add('show');
 
                 setTimeout(() => {
-
-                    document
-                        .getElementById(
-                            'orderForm'
-                        )
-                        .submit();
-
+                    document.getElementById('orderForm').submit();
                 }, 300);
-
             },
 
-
             modal: {
-
                 ondismiss: function() {
-
                     showStatus(
                         'error',
                         'Payment cancelled. Tap the button to try again.'
                     );
-
-                    document.getElementById(
-                        'pay-btn'
-                    ).disabled = false;
-
+                    payButton.disabled = false;
                 }
-
             }
+        };
 
-        }).open();
+        const razorpay = new Razorpay(options);
 
+        razorpay.on('payment.failed', function(response) {
+            showStatus(
+                'error',
+                response.error?.description || 'Payment failed. Please try again.'
+            );
+            payButton.disabled = false;
+        });
+
+        razorpay.open();
 
     } catch (error) {
 
-        showStatus(
-            'error',
-            'Error: ' + error.message
-        );
-
-        document.getElementById(
-            'pay-btn'
-        ).disabled = false;
+        showStatus('error', 'Error: ' + error.message);
+        payButton.disabled = false;
 
     }
-
 }
 
 
@@ -2808,22 +2042,12 @@ document.addEventListener(
         }
 
 
-        {% if form_data.delivery_type %}
-        if (
-            "{{ form_data.delivery_type }}"
-            === "home"
-        ) {
+        const savedDeliveryType =
+            document.getElementById('delivery-type-input').value || 'store';
 
-            setDelivery('home');
+        setDelivery(savedDeliveryType);
 
-        }
-        {% endif %}
-
-
-        /*
-           Default payment method = UPI
-        */
-
+        // Online payment and full payment are mandatory.
         setPaymentMethod('online');
 
         calcTotal();

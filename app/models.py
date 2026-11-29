@@ -110,6 +110,11 @@ class Store_db(models.Model):
     location = models.CharField(max_length=150)
     pincode = models.CharField(max_length=10, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
+    commission_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0.00
+    )
     status = models.CharField(max_length=10, choices=[('active', 'Active'), ('inactive', 'Inactive')], default='active')
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -438,6 +443,17 @@ class ServiceOrder_db(models.Model):
         blank=True,
         related_name='orders'
     )
+    commission_percentage_snapshot = models.DecimalField(
+    max_digits=5,
+    decimal_places=2,
+    default=0.00
+    )
+
+    commission_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0.00
+    )
 
     @property
     def grand_total(self):
@@ -563,6 +579,65 @@ class PaymentTransaction_db(models.Model):
 
     def __str__(self):
         return f"{self.order.order_id} – Txn #{self.transaction_no}"
+
+
+class ExtraCharge_db(models.Model):
+
+    PAYMENT_STATUS_CHOICES = [
+        ('Pending', 'Pending'),
+        ('Paid', 'Paid'),
+    ]
+
+    order = models.ForeignKey(
+        ServiceOrder_db,
+        on_delete=models.CASCADE,
+        related_name='extra_charges'
+    )
+
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+
+    reason = models.TextField()
+
+    payment_status = models.CharField(
+        max_length=20,
+        choices=PAYMENT_STATUS_CHOICES,
+        default='Pending'
+    )
+
+    razorpay_payment_id = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.order.order_id} - ₹{self.amount}"    
+
+
+class SCStatusVideo_db(models.Model):
+    order = models.ForeignKey(
+        'ServiceOrder_db',
+        on_delete=models.CASCADE,
+        related_name='status_videos'
+    )
+    status = models.CharField(max_length=50)
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    note = models.TextField(blank=True, null=True)
+    video = models.FileField(
+        upload_to='sc_status_videos/%Y/%m/',
+        blank=True,
+        null=True
+    )
+    uploaded_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.order.order_id} - {self.status}"    
 
 class ServiceOrderReview_db(models.Model):
 

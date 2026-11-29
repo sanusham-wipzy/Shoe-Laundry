@@ -706,11 +706,28 @@ def cp_qr_new_order(request, cp_code):
             payment_status = 'Pending'
             order_status = 'Pending'
 
+        # =========================================
+        # ADMIN COMMISSION
+        # =========================================
+
+        commission_percentage = Decimal(
+            str(store.commission_percentage or 0)
+        )
+
+        commission_amount = (
+            grand_total * commission_percentage / Decimal('100')
+        ).quantize(
+            Decimal('0.01'),
+            rounding=ROUND_HALF_UP
+        )    
+
         order = ServiceOrder_db.objects.create(
             store=store,
             customer=customer,
             collection_point=cp,
             order_type='collection_point',
+            commission_percentage_snapshot=commission_percentage,
+            commission_amount=commission_amount,
 
             product_type=product_type,
             product_brand=product_brand,
@@ -1076,13 +1093,23 @@ def cp_qr_edit_order(request, cp_code, pk):
             order.payment_status = 'Advance'
             order.advance_amount = new_total_paid
 
+        # Recalculate commission using saved percentage
+        order.commission_amount = (
+            order.total_amount *
+            order.commission_percentage_snapshot /
+            Decimal('100')
+        ).quantize(
+            Decimal('0.01'),
+            rounding=ROUND_HALF_UP
+        )    
+
         # ✅ Save including order_status (reset to Pending if was verified)
         order.save(update_fields=[
             'customer', 'product_type', 'product_brand', 'product_color',
             'product_condition', 'special_instructions', 'delivery_type',
             'delivery_city', 'delivery_address', 'delivery_pincode',
             'delivery_charge', 'total_amount', 'service', 'notes',
-            'payment_status', 'advance_amount', 'order_status',
+            'payment_status', 'advance_amount', 'order_status','commission_amount',
         ])
 
         # ── Media uploads ─────────────────────────────────────────────────────
@@ -1138,20 +1165,50 @@ def cp_qr_edit_order(request, cp_code, pk):
 # 7. SUCCESS PAGE
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def cp_qr_success(request, cp_code, pk):
-    cp    = get_cp_from_code(cp_code)
+    cp = get_cp_from_code(cp_code)
+
     order = get_object_or_404(
         ServiceOrder_db.objects
         .select_related('customer', 'store')
         .prefetch_related('items__service', 'transactions'),
         pk=pk
     )
-    total_paid  = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
-    balance_due = max(order.grand_total - total_paid, Decimal('0'))
+
+    # =========================================
+    # AUTHORIZE CURRENT ORDER FOR TRACKING
+    # =========================================
+    authorized_orders = request.session.get(
+        'authorized_order_ids',
+        []
+    )
+
+    if order.order_id not in authorized_orders:
+        authorized_orders.append(order.order_id)
+
+    request.session['authorized_order_ids'] = authorized_orders
+    request.session.modified = True
+
+    # =========================================
+    # PAYMENT DETAILS
+    # =========================================
+    total_paid = order.transactions.aggregate(
+        t=Sum('amount')
+    )['t'] or Decimal('0')
+
+    balance_due = max(
+        order.grand_total - total_paid,
+        Decimal('0')
+    )
+
+    # =========================================
+    # SUCCESS PAGE
+    # =========================================
     return render(request, 'cp/cp_qr_success.html', {
-        'cp':          cp,
-        'cp_code':     cp_code,
-        'order':       order,
-        'total_paid':  total_paid,
+        'cp': cp,
+        'cp_code': cp_code,
+        'order': order,
+        'total_paid': total_paid,
         'balance_due': balance_due,
     })
