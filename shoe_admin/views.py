@@ -1325,7 +1325,7 @@ def admin_scanner_new_order(request, scanner_label):
         )
 
         commission_amount = (
-            grand_total * commission_percentage / Decimal('100')
+            total_amount * commission_percentage / Decimal('100')
         ).quantize(
             Decimal('0.01'),
             rounding=ROUND_HALF_UP
