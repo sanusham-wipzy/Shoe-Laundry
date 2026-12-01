@@ -1577,7 +1577,7 @@
         <i class="fa fa-bolt"></i>
 
         <span id="pay-btn-text">
-            Pay & Place Order
+            Submit Order
         </span>
 
     </button>
@@ -1703,7 +1703,7 @@ document.getElementById("payment-total").textContent =
     "₹" + grandTotal.toFixed(2);
 
 document.getElementById("pay-btn-text").textContent =
-    "Pay ₹" + grandTotal.toFixed(2) + " & Place Order";
+    "Submit Order";
 
 
     updateSummary();
@@ -1739,7 +1739,7 @@ function setPaymentMethod(method) {
 
     button.classList.remove("cash-btn");
     buttonIcon.className = "fa fa-bolt";
-    buttonText.textContent = "Pay & Place Order";
+    buttonText.textContent = "Submit Order";
 
     document.getElementById("rz-note").style.display = "block";
 
@@ -1990,6 +1990,13 @@ function setDelivery(type) {
 ========================================================= */
 
 async function submitOrder() {
+
+    // Run all browser validations before opening Razorpay Checkout.
+    const orderForm = document.getElementById("orderForm");
+
+    if (!orderForm.reportValidity()) {
+        return;
+    }
 
     // Only full payment is supported on this order page.
     payType = "full";

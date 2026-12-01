@@ -620,17 +620,13 @@ def cp_qr_new_order(request, cp_code):
             + delivery_charge
         )
 
-        if payment_method == 'online':
+        # =========================================
+        # COLLECTION POINT - NO GATEWAY FEE / GST
+        # =========================================
 
-            rz_fee, rz_gst, grand_total = (
-                calculate_razorpay_fee(base_total)
-            )
-
-        else:
-
-            rz_fee = Decimal('0.00')
-            rz_gst = Decimal('0.00')
-            grand_total = base_total
+        rz_fee = Decimal('0.00')
+        rz_gst = Decimal('0.00')
+        grand_total = base_total
 
         paid_now = Decimal('0.00')
 

@@ -1289,15 +1289,6 @@
         id="pay-status-box">
     </div>
 
-    <p
-        class="rz-note"
-        id="rz-note">
-
-        <i class="fa fa-lock"></i>
-
-        Secured by Razorpay · UPI · Cards · Net Banking
-
-    </p>
 
     <button
         type="button"
@@ -1308,7 +1299,7 @@
         <i class="fa fa-bolt"></i>
 
         <span id="pay-btn-text">
-            Pay & Place Order
+            Submit Order
         </span>
 
     </button>
@@ -1727,7 +1718,7 @@ function setPaymentMethod(method = 'online') {
     }
 
     document.getElementById('pay-btn-text').textContent =
-        'Pay & Place Order';
+        'Submit Order';
 
     updatePaySummary();
 }
@@ -1807,47 +1798,99 @@ function showStatus(type, message) {
 
 function processOrder() {
 
-    const customerName =
-        document.getElementById('field-name').value.trim();
+    // -----------------------------------------------------
+    // 1. VALIDATE CUSTOMER DETAILS
+    // -----------------------------------------------------
 
-    const phone =
-        document.getElementById('field-phone').value.trim();
+    const phoneField = document.getElementById('field-phone');
+    const nameField = document.getElementById('field-name');
+    const emailField = document.getElementById('field-email');
+
+    const customerName = nameField.value.trim();
+    const phone = phoneField.value.trim();
+
+    if (!phone || phone.length !== 10) {
+        alert('Please enter a valid 10-digit phone number.');
+        phoneField.focus();
+        return;
+    }
 
     if (!customerName) {
         alert('Please enter customer name.');
+        nameField.focus();
         return;
     }
 
-    if (phone.length !== 10) {
-        alert('Please enter a valid 10-digit phone number.');
+    // Validate optional email only when a value is entered.
+    if (emailField.value.trim() && !emailField.checkValidity()) {
+        emailField.reportValidity();
+        emailField.focus();
         return;
     }
 
-    if (!document.querySelector('input[name="service_id"]:checked')) {
+    // -----------------------------------------------------
+    // 2. VALIDATE ITEM CATEGORY
+    // -----------------------------------------------------
+
+    const categoryField = document.querySelector(
+        'select[name="product_type"]'
+    );
+
+    if (!categoryField.value) {
+        alert('Please select item category.');
+        categoryField.focus();
+        return;
+    }
+
+    // -----------------------------------------------------
+    // 3. VALIDATE SERVICE SELECTION
+    // -----------------------------------------------------
+
+    const selectedServices = document.querySelectorAll(
+        'input[name="service_id"]:checked'
+    );
+
+    if (!selectedServices.length) {
         alert('Please select at least one service.');
         return;
     }
+
+    // Recalculate immediately before starting payment.
+    calcTotal();
+
+    if (grandTotal <= 0) {
+        alert('Order total must be greater than zero.');
+        return;
+    }
+
+    // -----------------------------------------------------
+    // 4. VALIDATE DELIVERY DETAILS
+    // -----------------------------------------------------
 
     const deliveryType =
         document.getElementById('delivery-type-input').value;
 
     if (deliveryType === 'home') {
 
-        if (!document.getElementById('delivery-city').value.trim()) {
+        const cityField = document.getElementById('delivery-city');
+        const addressField = document.getElementById('delivery-address');
+
+        if (!cityField.value.trim()) {
             alert('Please enter delivery city.');
+            cityField.focus();
             return;
         }
 
-        if (!document.getElementById('delivery-address').value.trim()) {
+        if (!addressField.value.trim()) {
             alert('Please enter delivery address.');
+            addressField.focus();
             return;
         }
     }
 
-    if (grandTotal <= 0) {
-        alert('Please select at least one service.');
-        return;
-    }
+    // -----------------------------------------------------
+    // 5. ALL VALIDATIONS PASSED - START RAZORPAY
+    // -----------------------------------------------------
 
     paymentMethod = 'online';
     payType = 'full';
@@ -1857,6 +1900,7 @@ function processOrder() {
     document.getElementById('hid_advance_amount').value =
         grandTotal.toFixed(2);
 
+    // Razorpay Checkout opens only after all checks above pass.
     initiateOnlinePayment();
 }
 

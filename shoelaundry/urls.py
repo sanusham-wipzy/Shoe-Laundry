@@ -252,6 +252,9 @@ path(
         views.submit_review,
         name='submit_review'
     ),
+    path('services/', views.services, name='services'),
+    path('404/', views.page_404, name='page_404'),
+    path('orders/', views.order_list, name='order_list'),
 ]
 
 

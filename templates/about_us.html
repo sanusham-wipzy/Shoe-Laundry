@@ -1,1154 +1,358 @@
+
 {% extends 'base_public.html' %}
-
-{% block title %}About Us{% endblock %}
-
-{% block nav_about %}class="active"{% endblock %}
-{% block mob_about %}class="active"{% endblock %}
-
-
-{% block extra_styles %}
-
-/* =========================================================
-   KLINXIE ABOUT PAGE
-========================================================= */
-
-.about-hero {
-    padding: 64px 48px 48px;
-    text-align: center;
-}
-
-.about-hero h1 {
-    font-size: clamp(36px, 6vw, 64px);
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    color: var(--dark);
-    margin-bottom: 12px;
-}
-
-.about-hero h1 .accent {
-    color: var(--primary);
-}
-
-.about-hero-sub {
-    font-size: 14px;
-    color: var(--text-muted);
-    max-width: 560px;
-    margin: 0 auto;
-    line-height: 1.7;
-}
-
-
-/* =========================================================
-   MAIN CONTENT
-========================================================= */
-
-.content-wrap {
-    width: min(100% - 40px, 1100px);
-    margin: 0 auto;
-    padding-top: 0;
-}
-
-
-/* =========================================================
-   STORY
-========================================================= */
-
-.story-card {
-    background:
-        linear-gradient(
-            135deg,
-            rgba(22, 132, 216, 0.05) 0%,
-            #ffffff 58%,
-            rgba(139, 212, 56, 0.08) 100%
-        );
-
-    border: 1px solid rgba(22, 132, 216, 0.12);
-    border-radius: 18px;
-
-    padding: 40px;
-    margin-bottom: 48px;
-
-    box-shadow: 0 8px 30px rgba(18, 50, 74, 0.05);
-}
-
-.story-card h2 {
-    font-size: 24px;
-    font-weight: 800;
-    color: var(--dark);
-    letter-spacing: -0.02em;
-    margin-bottom: 16px;
-}
-
-.story-card h2 span {
-    color: var(--klin-green);
-}
-
-.story-card p {
-    font-size: 14px;
-    line-height: 1.9;
-    color: var(--text);
-    margin-bottom: 14px;
-}
-
-.story-card p:last-child {
-    margin-bottom: 0;
-}
-
-
-/* =========================================================
-   STATS
-========================================================= */
-
-.stats-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 48px;
-}
-
-.stat-box {
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-
-    padding: 24px 16px;
-    text-align: center;
-
-    box-shadow: 0 4px 14px rgba(18, 50, 74, 0.04);
-
-    transition:
-        transform 0.2s ease,
-        box-shadow 0.2s ease;
-}
-
-.stat-box:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 26px rgba(18, 50, 74, 0.08);
-}
-
-.stat-box-value {
-    font-size: 32px;
-    font-weight: 900;
-    color: var(--dark);
-    letter-spacing: -0.03em;
-    line-height: 1;
-}
-
-.stat-box-value span {
-    color: var(--klin-green);
-}
-
-.stat-box-label {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-top: 7px;
-}
-
-
-/* =========================================================
-   SECTION HEADER
-========================================================= */
-
-.section {
-    margin-bottom: 48px;
-}
-
-.section-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
-}
-
-.section-num {
-    width: 34px;
-    height: 34px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    border-radius: 10px;
-
-    background: var(--klin-green);
-    color: #ffffff;
-
-    font-size: 13px;
-    font-weight: 800;
-
-    flex-shrink: 0;
-}
-
-.section-header h2 {
-    margin: 0;
-
-    font-size: 22px;
-    font-weight: 800;
-
-    color: var(--dark);
-    letter-spacing: -0.02em;
-}
-
-
-/* =========================================================
-   VALUES
-========================================================= */
-
-.values-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-}
-
-.value-card {
-    background: #ffffff;
-
-    border: 1px solid var(--border);
-    border-radius: 16px;
-
-    padding: 28px 24px;
-    text-align: center;
-
-    box-shadow: 0 4px 14px rgba(18, 50, 74, 0.04);
-
-    transition:
-        transform 0.2s ease,
-        box-shadow 0.2s ease,
-        border-color 0.2s ease;
-}
-
-.value-card:hover {
-    transform: translateY(-4px);
-
-    box-shadow:
-        0 12px 30px rgba(18, 50, 74, 0.09);
-
-    border-color: rgba(139, 212, 56, 0.45);
-}
-
-
-/* =========================================================
-   VALUE ICON
-========================================================= */
-
-.value-icon {
-    width: 56px;
-    height: 56px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    margin: 0 auto 16px;
-
-    border-radius: 15px;
-
-    background: rgba(139, 212, 56, 0.12);
-    border: 1px solid rgba(139, 212, 56, 0.22);
-
-    color: var(--klin-green);
-
-    transition:
-        transform 0.2s ease,
-        background 0.2s ease;
-}
-
-.value-card:hover .value-icon {
-    transform: scale(1.06);
-
-    background: rgba(139, 212, 56, 0.18);
-}
-
-.value-icon i {
-    display: inline-block !important;
-
-    font-family: "Font Awesome 6 Pro" !important;
-    font-weight: 900 !important;
-    font-style: normal !important;
-
-    font-size: 22px !important;
-    line-height: 1 !important;
-
-    color: var(--klin-green) !important;
-
-    text-rendering: auto !important;
-    -webkit-font-smoothing: antialiased !important;
-}
-
-
-/* =========================================================
-   EXPLICIT FONT AWESOME ICONS
-========================================================= */
-
-.value-icon .fa-award::before {
-    content: "\f559";
-}
-
-.value-icon .fa-heart::before {
-    content: "\f004";
-}
-
-.value-icon .fa-gem::before {
-    content: "\f3a5";
-}
-
-.value-icon .fa-palette::before {
-    content: "\f53f";
-}
-
-.value-icon .fa-shield-check::before {
-    content: "\f2f7";
-}
-
-.value-icon .fa-truck::before {
-    content: "\f0d1";
-}
-
-
-/* =========================================================
-   VALUE TEXT
-========================================================= */
-
-.value-card h4 {
-    font-size: 14px;
-    font-weight: 700;
-
-    color: var(--dark);
-
-    margin-bottom: 8px;
-}
-
-.value-card p {
-    font-size: 13px;
-
-    color: var(--text-muted);
-
-    line-height: 1.7;
-
-    margin: 0;
-}
-
-
-/* =========================================================
-   STORE / CONTACT CARD
-========================================================= */
-
-.contact-card {
-    background: #ffffff;
-
-    border: 1px solid var(--border);
-    border-radius: 16px;
-
-    padding: 28px;
-
-    margin-bottom: 0;
-
-    box-shadow: 0 4px 14px rgba(18, 50, 74, 0.04);
-}
-
-.contact-item {
-    display: flex;
-    align-items: flex-start;
-
-    gap: 16px;
-
-    padding: 18px 0;
-
-    border-bottom: 1px solid rgba(18, 50, 74, 0.07);
-}
-
-.contact-item:first-child {
-    padding-top: 0;
-}
-
-.contact-item:last-child {
-    padding-bottom: 0;
-    border-bottom: none;
-}
-
-
-/* =========================================================
-   CONTACT ICON
-========================================================= */
-
-.contact-icon {
-    width: 44px;
-    height: 44px;
-
-    flex: 0 0 44px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    border-radius: 12px;
-
-    background: rgba(139, 212, 56, 0.12);
-
-    border: 1px solid rgba(139, 212, 56, 0.22);
-
-    color: var(--klin-green);
-
-    font-size: 18px;
-}
-
-.contact-icon i {
-    display: inline-block !important;
-
-    font-family: "Font Awesome 6 Pro" !important;
-    font-weight: 900 !important;
-    font-style: normal !important;
-
-    line-height: 1 !important;
-
-    color: var(--klin-green) !important;
-
-    text-rendering: auto !important;
-    -webkit-font-smoothing: antialiased !important;
-}
-
-
-/* =========================================================
-   CONTACT ICON MAPPING
-========================================================= */
-
-.contact-icon .fa-location-dot::before {
-    content: "\f3c5";
-}
-
-.contact-icon .fa-clock::before {
-    content: "\f017";
-}
-
-.contact-icon .fa-phone::before {
-    content: "\f095";
-}
-
-.contact-icon .fa-envelope::before {
-    content: "\f0e0";
-}
-
-
-/* =========================================================
-   CONTACT TEXT
-========================================================= */
-
-.contact-item-text {
-    display: flex;
-    flex-direction: column;
-
-    gap: 5px;
-
-    min-width: 0;
-}
-
-.contact-item-label {
-    display: block;
-
-    font-size: 11px;
-    font-weight: 700;
-
-    color: var(--text-muted);
-
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-
-    margin: 0;
-}
-
-.contact-item-value {
-    display: block;
-
-    font-size: 14px;
-
-    line-height: 1.6;
-
-    color: var(--dark);
-
-    margin: 0;
-
-    word-break: break-word;
-}
-
-.contact-item-value a {
-    color: var(--primary);
-
-    text-decoration: none;
-
-    font-weight: 600;
-}
-
-.contact-item-value a:hover {
-    color: var(--klin-green);
-}
-
-
-/* =========================================================
-   CTA
-========================================================= */
-
-.cta-card {
-    background:
-        linear-gradient(
-            135deg,
-            #102c3f 0%,
-            #123c56 100%
-        );
-
-    border-radius: 18px;
-
-    padding: 48px 40px;
-
-    text-align: center;
-
-    margin-bottom: 48px;
-
-    box-shadow:
-        0 14px 35px rgba(18, 50, 74, 0.15);
-}
-
-.cta-card h2 {
-    font-size: 28px;
-
-    font-weight: 800;
-
-    color: #ffffff;
-
-    letter-spacing: -0.02em;
-
-    margin-bottom: 12px;
-}
-
-.cta-card p {
-    font-size: 14px;
-
-    color: rgba(255, 255, 255, 0.72);
-
-    line-height: 1.7;
-
-    margin: 0 auto 24px;
-
-    max-width: 480px;
-}
-
-
-/* =========================================================
-   ABOUT CTA BUTTON
-   Same green as landing page
-========================================================= */
-
-.cta-btn {
-    display: inline-flex;
-
-    align-items: center;
-    justify-content: center;
-
-    gap: 8px;
-
-    background: #8bd438 !important;
-
-    color: #ffffff !important;
-
-    border: 1px solid #8bd438 !important;
-
-    text-decoration: none !important;
-
-    font-size: 13px;
-
-    font-weight: 700;
-
-    padding: 14px 28px;
-
-    border-radius: 9px;
-
-    letter-spacing: 0.06em;
-
-    text-transform: uppercase;
-
-    transition:
-        transform 0.2s ease,
-        box-shadow 0.2s ease,
-        background 0.2s ease;
-}
-
-.cta-btn:hover {
-    background: 3F9B59 !important;
-
-    border-color: 3F9B59 !important;
-
-    color: #ffffff !important;
-
-    transform: translateY(-2px);
-
-    box-shadow:
-        0 8px 22px rgba(139, 212, 56, 0.30);
-}
-
-.cta-btn i {
-    color: #ffffff !important;
-}
-
-
-/* =========================================================
-   CTA ARROW
-========================================================= */
-
-.cta-btn .fa-arrow-right::before {
-    content: "\f061";
-}
-
-
-/* =========================================================
-   RESPONSIVE
-========================================================= */
-
-@media (max-width: 900px) {
-
-    .values-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .stats-row {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-
-@media (max-width: 768px) {
-
-    .about-hero {
-        padding: 48px 20px 32px;
-    }
-
-    .content-wrap {
-        width: min(100% - 30px, 1100px);
-    }
-
-    .story-card {
-        padding: 28px 24px;
-    }
-
-    .values-grid {
-        grid-template-columns: 1fr 1fr;
-    }
-
-    .stats-row {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .contact-card {
-        padding: 22px;
-    }
-
-    .cta-card {
-        padding: 36px 24px;
-    }
-}
-
-
-@media (max-width: 520px) {
-
-    .about-hero {
-        padding: 40px 18px 28px;
-    }
-
-    .about-hero h1 {
-        font-size: 40px;
-    }
-
-    .about-hero-sub {
-        font-size: 13px;
-    }
-
-    .content-wrap {
-        width: min(100% - 24px, 1100px);
-    }
-
-    .story-card {
-        padding: 24px 20px;
-    }
-
-    .story-card h2 {
-        font-size: 21px;
-    }
-
-    .story-card p {
-        font-size: 13px;
-        line-height: 1.8;
-    }
-
-    .values-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .stats-row {
-        grid-template-columns: 1fr 1fr;
-    }
-
-    .stat-box {
-        padding: 20px 12px;
-    }
-
-    .stat-box-value {
-        font-size: 27px;
-    }
-
-    .contact-card {
-        padding: 20px;
-    }
-
-    .contact-item {
-        gap: 12px;
-    }
-
-    .contact-icon {
-        width: 40px;
-        height: 40px;
-        flex-basis: 40px;
-        font-size: 16px;
-    }
-
-    .contact-item-value {
-        font-size: 13px;
-    }
-
-    .cta-card {
-        padding: 32px 20px;
-    }
-
-    .cta-card h2 {
-        font-size: 24px;
-    }
-
-    .cta-btn {
-        width: 100%;
-    }
-}
-
-{% endblock %}
-
-
+{% load static %}
 {% block content %}
 
-<!-- =========================================================
-     ABOUT HERO
-========================================================= -->
+        <main>
+            <!-- Banner Page Section -->
+            <section class="section banner-page-section">
+                <div class="banner-page__page-layout">
+                    <div class="banner-page">
+                        <div class="banner-description">
+                            <h1 class="banner-title animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                                About us
+                            </h1>
+                            <p
+                                class="banner-page-description animation-box anim-fast anim-delay-sm"
+                                data-animation="fade-up"
+                            >
+KLINXIE is a Kozhikode-based shoe care brand dedicated to professional cleaning, careful handling, and quality service to keep your favourite shoes fresh and looking their best.                            </p>
+                            <div class="banner-title-and-menu"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-<section class="about-hero">
+            
+<!-- Service Section -->
+<section class="section service-section">
+    <div class="page-container service__page-layout">
+        <div class="service-home">
 
-    <h1>
-        About <span class="accent">KLINXIE</span>
-    </h1>
+            <div class="service-top">
+                <div class="section-marker">
+                    <i class="section-icon fa-solid fa-shoe-prints"></i>
+                    <span class="section-name font-xs">Our Values</span>
+                </div>
 
-    <p class="about-hero-sub">
-        We're a passionate shoe-care team dedicated to restoring your
-        favourite footwear to its finest — with professional cleaning,
-        careful handling, and quality service.
-    </p>
+                <h2 class="service-heading">
+                    Complete Shoe Care with KLINXIE
+                </h2>
+            </div>
 
+            <div class="service-tabs-container">
+
+                <!-- Service Buttons -->
+                <div class="service-option-tabs" id="serviceTabs">
+
+                    <button
+                        class="option-button active-button"
+                        data-tab-target="#quality-first"
+                        type="button">
+                        Quality First
+                    </button>
+
+                    <button
+                        class="option-button"
+                        data-tab-target="#careful-cleaning"
+                        type="button">
+                        Careful Cleaning
+                    </button>
+
+                    <button
+                        class="option-button"
+                        data-tab-target="#customer-care"
+                        type="button">
+                        Customer Care
+                    </button>
+
+                    <button
+                        class="option-button"
+                        data-tab-target="#reliable-delivery"
+                        type="button">
+                        Reliable Delivery
+                    </button>
+
+                </div>
+
+                <!-- Service Content -->
+                <div class="service-option-content" id="serviceTabsContent">
+
+                    <!-- 1. Quality First -->
+                    <div class="service-option-description tab-pane active show"
+                         id="quality-first">
+
+                        <div class="option-description-img-image">
+                            <img
+                                src="{% static 'landing/images/s5.png' %}"
+                                alt="Premium Shoe Cleaning"
+                                class="option-description-img animation-box anim-normal anim-delay-none"
+                                data-animation="fade-up"
+                            >
+                        </div>
+
+                        <div class="option-description">
+
+                            <h3 class="option-title animation-box anim-fast anim-delay-none"
+                                data-animation="fade-up">
+                                Quality Shoe Cleaning You Can Trust
+                            </h3>
+
+                            <p class="option-text animation-box anim-fast anim-delay-sm"
+                               data-animation="fade-up">
+                                At KLINXIE, quality comes first in every cleaning process.
+                                We carefully clean your footwear using professional
+                                techniques to remove dirt, stains and unwanted odours
+                                while maintaining its original look and comfort.
+                            </p>
+
+                            <div class="animation-box anim-fast anim-delay-md"
+                                 data-animation="fade-up">
+                                <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                    Get Service
+                                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+
+                    <!-- 2. Careful Cleaning -->
+                    <div class="service-option-description tab-pane"
+                         id="careful-cleaning">
+
+                        <div class="option-description-img-image">
+                            <img
+                                src="{% static 'landing/images/s3.png' %}"
+                                alt="Professional Shoe Deep Cleaning"
+                                class="option-description-img animation-box anim-normal anim-delay-none"
+                                data-animation="fade-up"
+                            >
+                        </div>
+
+                        <div class="option-description">
+
+                            <h3 class="option-title animation-box anim-fast anim-delay-none"
+                                data-animation="fade-up">
+                                Gentle and Detailed Shoe Cleaning
+                            </h3>
+
+                            <p class="option-text animation-box anim-fast anim-delay-sm"
+                               data-animation="fade-up">
+                                Every pair of shoes deserves the right care.
+                                Our careful cleaning approach is suited to different
+                                shoe materials and conditions. From everyday sneakers
+                                to delicate footwear, we focus on every detail to
+                                deliver a fresh and clean finish.
+                            </p>
+
+                            <div class="animation-box anim-fast anim-delay-md"
+                                 data-animation="fade-up">
+                                <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                    Get Service
+                                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+
+                    <!-- 3. Customer Care -->
+                    <div class="service-option-description tab-pane"
+                         id="customer-care">
+
+                        <div class="option-description-img-image">
+                            <img
+                                src="{% static 'landing/images/s2.png' %}"
+                                alt="Premium Customer Shoe Care"
+                                class="option-description-img animation-box anim-normal anim-delay-none"
+                                data-animation="fade-up"
+                            >
+                        </div>
+
+                        <div class="option-description">
+
+                            <h3 class="option-title animation-box anim-fast anim-delay-none"
+                                data-animation="fade-up">
+                                Your Satisfaction Is Our Priority
+                            </h3>
+
+                            <p class="option-text animation-box anim-fast anim-delay-sm"
+                               data-animation="fade-up">
+                                At KLINXIE, our customers are at the centre of
+                                everything we do. We listen to your needs, handle
+                                every pair with care and aim to provide a smooth
+                                and satisfying shoe cleaning experience from
+                                start to finish.
+                            </p>
+
+                            <div class="animation-box anim-fast anim-delay-md"
+                                 data-animation="fade-up">
+                                <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                    Get Service
+                                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+
+                    <!-- 4. Reliable Delivery -->
+                    <div class="service-option-description tab-pane"
+                         id="reliable-delivery">
+
+                        <div class="option-description-img-image">
+                            <img
+                                src="{% static 'landing/images/s4.png' %}"
+                                alt="Safe Shoe Delivery"
+                                class="option-description-img animation-box anim-normal anim-delay-none"
+                                data-animation="fade-up"
+                            >
+                        </div>
+
+                        <div class="option-description">
+
+                            <h3 class="option-title animation-box anim-fast anim-delay-none"
+                                data-animation="fade-up">
+                                Safe and Reliable Shoe Delivery
+                            </h3>
+
+                            <p class="option-text animation-box anim-fast anim-delay-sm"
+                               data-animation="fade-up">
+                                We understand how important your favourite footwear
+                                is to you. After cleaning, we carefully prepare
+                                your shoes and work to return them safely and on
+                                time, so you can enjoy fresh and clean footwear
+                                without any hassle.
+                            </p>
+
+                            <div class="animation-box anim-fast anim-delay-md"
+                                 data-animation="fade-up">
+                                <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                    Get Service
+                                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
 </section>
 
 
-<div class="content-wrap">
+           
+<!-- About Section -->
+<section class="section about-section">
+    <div class="page-container about__page-layout">
+        <div class="about-home">
 
+            <div class="about-content-image">
+                <div
+                    class="card-achievement animation-box anim-normal anim-delay-sm"
+                    data-animation="fade-up"
+                >
+                    <i class="achievement-icon fa-solid fa-shoe-prints"></i>
+                    <div class="achievement-desription">
+                        <span class="name-achievement font-md">Expert Shoe Care</span>
+                        <p class="achievement-subtitle">Best Cleaning <br>You Can Trust</p>
+                    </div>
+                </div>
+            </div>
 
-    <!-- =====================================================
-         OUR STORY
-    ====================================================== -->
+            <div class="about-content-description">
+                <div
+                    class="section-marker animation-box anim-normal anim-delay-sm"
+                    data-animation="fade-up"
+                >
+                    <i class="section-icon fa-solid fa-shoe-prints"></i>
+                    <span class="section-name font-xs">About Us</span>
+                </div>
 
-    <div class="story-card">
+                <h2 class="about-header animation-box anim-normal anim-delay-sm"
+                    data-animation="fade-up">
+                    Bringing Your Favourite Shoes Back to Life
+                </h2>
 
-        <h2>
-            Our <span>Story</span>
-        </h2>
+                <p
+                    class="about-description animation-box anim-normal anim-delay-md"
+                    data-animation="fade-up"
+                >
+                    KLINXIE is a Kozhikode-based shoe care brand dedicated to
+                    professional cleaning, careful handling, and quality service
+                    to keep your favourite shoes fresh and looking their best.
+                </p>
 
-        <p>
-            KLINXIE was born from a simple belief — your shoes deserve
-            the same care you give the rest of your look. Based in
-            Kozhikode, Kerala, we focus on professional shoe cleaning
-            and care with an uncompromising commitment to quality.
-        </p>
+                <div class="about-features">
+                    <div
+                        class="about-feature-box animation-box anim-normal anim-delay-none"
+                        data-animation="fade-up"
+                    >
+                        <i class="feature-icon fa-solid fa-spray-can-sparkles"></i>
+                        <h3 class="feature-name font-xs">Professional Cleaning</h3>
+                    </div>
 
-        <p>
-            From every cleaning process to every order we return,
-            we've stayed true to our roots: meticulous cleaning,
-            careful handling, honest service, and a genuine commitment
-            to the people who trust us with their favourite pairs.
-        </p>
+                    <div
+                        class="about-feature-box animation-box anim-normal anim-delay-sm"
+                        data-animation="fade-up"
+                    >
+                        <i class="feature-icon fa-solid fa-heart"></i>
+                        <h3 class="feature-name font-xs">Careful Shoe Care</h3>
+                    </div>
+                </div>
 
-        <p>
-            Today, KLINXIE provides professional shoe-care services
-            designed to help keep your footwear clean, fresh and ready
-            for everyday use.
-        </p>
+                <div class="about-progress">
+                    <div
+                        class="about-skill animation-box anim-normal anim-delay-md"
+                        data-animation="fade-in"
+                    >
+                        <div class="skill-header">
+                            <span class="skill-name">Cleaning Quality</span>
+                            <span class="skill-percent">35%</span>
+                        </div>
 
+                        <div class="skill-progress">
+                            <div
+                                class="progress-bar anim-slow anim-delay-sm"
+                                data-animation="progress"
+                                data-percent="92"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="about-skill animation-box anim-normal anim-delay-md"
+                        data-animation="fade-in"
+                    >
+                        <div class="skill-header">
+                            <span class="skill-name">Customer Satisfaction</span>
+                            <span class="skill-percent">35%</span>
+                        </div>
+
+                        <div class="skill-progress">
+                            <div
+                                class="progress-bar anim-slow anim-delay-sm"
+                                data-animation="progress"
+                                data-percent="97"
+                            ></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
     </div>
+</section>
 
 
-    <!-- =====================================================
-         STATS
-    ====================================================== -->
-
-    <div class="stats-row">
-
-        <div class="stat-box">
-
-            <div class="stat-box-value">
-                5<span>K+</span>
-            </div>
-
-            <div class="stat-box-label">
-                Happy Customers
-            </div>
-
-        </div>
-
-
-        <div class="stat-box">
-
-            <div class="stat-box-value">
-                98<span>%</span>
-            </div>
-
-            <div class="stat-box-label">
-                On-Time Delivery
-            </div>
-
-        </div>
-
-
-        <div class="stat-box">
-
-            <div class="stat-box-value">
-                200<span>+</span>
-            </div>
-
-            <div class="stat-box-label">
-                Products Available
-            </div>
-
-        </div>
-
-
-        <div class="stat-box">
-
-            <div class="stat-box-value">
-                4<span>+</span>
-            </div>
-
-            <div class="stat-box-label">
-                Years in Business
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- =====================================================
-         OUR VALUES
-    ====================================================== -->
-
-    <div class="section">
-
-        <div class="section-header">
-
-            <div class="section-num">
-                1
-            </div>
-
-            <h2>
-                Our Values
-            </h2>
-
-        </div>
-
-
-        <div class="values-grid">
-
-
-            <!-- QUALITY -->
-
-            <div class="value-card">
-
-                <div class="value-icon">
-                    <i class="fa-solid fa-award"></i>
-                </div>
-
-                <h4>
-                    Quality First
-                </h4>
-
-                <p>
-                    Every cleaning process is handled carefully
-                    to maintain quality and protect your footwear.
-                </p>
-
-            </div>
-
-
-            <!-- CUSTOMER -->
-
-            <div class="value-card">
-
-                <div class="value-icon">
-                    <i class="fa-solid fa-heart"></i>
-                </div>
-
-                <h4>
-                    Customer Care
-                </h4>
-
-                <p>
-                    Our customers are at the centre of everything
-                    we do. Your satisfaction is our commitment.
-                </p>
-
-            </div>
-
-
-            <!-- PRICING -->
-
-            <div class="value-card">
-
-                <div class="value-icon">
-                    <i class="fa-solid fa-gem"></i>
-                </div>
-
-                <h4>
-                    Honest Pricing
-                </h4>
-
-                <p>
-                    Professional shoe care should remain accessible,
-                    with clear and transparent pricing.
-                </p>
-
-            </div>
-
-
-            <!-- CARE -->
-
-            <div class="value-card">
-
-                <div class="value-icon">
-                    <i class="fa-solid fa-palette"></i>
-                </div>
-
-                <h4>
-                    Careful Cleaning
-                </h4>
-
-                <p>
-                    We use a careful cleaning approach suited to
-                    different shoe materials and conditions.
-                </p>
-
-            </div>
-
-
-            <!-- TRUST -->
-
-            <div class="value-card">
-
-                <div class="value-icon">
-                    <i class="fa-solid fa-shield-check"></i>
-                </div>
-
-                <h4>
-                    Trust & Integrity
-                </h4>
-
-                <p>
-                    We handle every pair with responsibility,
-                    transparency and care.
-                </p>
-
-            </div>
-
-
-            <!-- DELIVERY -->
-
-            <div class="value-card">
-
-                <div class="value-icon">
-                    <i class="fa-solid fa-truck"></i>
-                </div>
-
-                <h4>
-                    Reliable Delivery
-                </h4>
-
-                <p>
-                    We work to return your cleaned footwear safely
-                    and on time.
-                </p>
-
-            </div>
-
-
-        </div>
-
-    </div>
-
-
-    <!-- =====================================================
-         STORE LOCATION
-    ====================================================== -->
-
-    <div class="section">
-
-        <div class="section-header">
-
-            <div class="section-num">
-                2
-            </div>
-
-            <h2>
-                Visit Our Store
-            </h2>
-
-        </div>
-
-
-        <div class="contact-card">
-
-
-            <!-- ADDRESS -->
-
-            <div class="contact-item">
-
-                <div class="contact-icon">
-                    <i class="fa-solid fa-location-dot"></i>
-                </div>
-
-                <div class="contact-item-text">
-
-                    <span class="contact-item-label">
-                        Store Address
-                    </span>
-
-                    <span class="contact-item-value">
-                        Opp. Govt. L.P. School Puthiyangadi,
-                        Kozhikode-5, Calicut, Kerala, India
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- HOURS -->
-
-            <div class="contact-item">
-
-                <div class="contact-icon">
-                    <i class="fa-solid fa-clock"></i>
-                </div>
-
-                <div class="contact-item-text">
-
-                    <span class="contact-item-label">
-                        Store Hours
-                    </span>
-
-                    <span class="contact-item-value">
-                        Monday – Saturday:
-                        10:00 AM – 8:00 PM IST
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- PHONE -->
-
-            <div class="contact-item">
-
-                <div class="contact-icon">
-                    <i class="fa-solid fa-phone"></i>
-                </div>
-
-                <div class="contact-item-text">
-
-                    <span class="contact-item-label">
-                        Phone
-                    </span>
-
-                    <span class="contact-item-value">
-
-                        <a href="tel:+918129202292">
-                            +91 812 920 2292
-                        </a>
-
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- EMAIL -->
-
-            <div class="contact-item">
-
-                <div class="contact-icon">
-                    <i class="fa-solid fa-envelope"></i>
-                </div>
-
-                <div class="contact-item-text">
-
-                    <span class="contact-item-label">
-                        Email
-                    </span>
-
-                    <span class="contact-item-value">
-
-                        <a href="mailto:KLINXIE.in@gmail.com">
-                            KLINXIE.in@gmail.com
-                        </a>
-
-                    </span>
-
-                </div>
-
-            </div>
-
-
-        </div>
-
-    </div>
-
-
-    <!-- =====================================================
-         CTA
-    ====================================================== -->
-
-    <div class="cta-card">
-
-        <h2>
-            Ready to Check Your Shoes?
-        </h2>
-
-        <p>
-            Use your Order ID and mobile number to get real-time
-            updates on your shoe laundry order — no login required.
-        </p>
-
-        <a
-            href="{% url 'index' %}#track-order"
-            class="cta-btn"
-        >
-            Track Order
-
-            <i class="fa-solid fa-arrow-right"></i>
-        </a>
-
-    </div>
-
-
-</div>
+            
+         
+        </main>
 
 {% endblock %}

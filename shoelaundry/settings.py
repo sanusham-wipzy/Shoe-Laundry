@@ -31,12 +31,12 @@ ALLOWED_HOSTS = [
     'localhost',
     '127.0.0.1',
     '10.124.76.96',
-    'mattress-artificial-vast-boolean.trycloudflare.com',
+    'lighter-thick-action-approval.trycloudflare.com',
 ]
 CSRF_TRUSTED_ORIGINS = [
-    "https://mattress-artificial-vast-boolean.trycloudflare.com",
+    "https://lighter-thick-action-approval.trycloudflare.com",
 ]
-SITE_URL = "https://mattress-artificial-vast-boolean.trycloudflare.com"
+SITE_URL = "https://lighter-thick-action-approval.trycloudflare.com"
 # Application definition
 
 INSTALLED_APPS = [

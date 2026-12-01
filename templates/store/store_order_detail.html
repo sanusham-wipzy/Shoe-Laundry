@@ -532,41 +532,168 @@
                 {% endif %}
             </div>
         </div>
+
+
+<!-- ── SERVICE CENTRE VIDEOS ── -->
 {% if status_videos %}
-<div class="detail-section">
-    <h5>Service Centre Videos</h5>
+<div class="detail-card mb-4">
 
-    <div class="row">
-        {% for item in status_videos %}
-        <div class="col-md-6 col-lg-4 mb-3">
-            <div class="card p-2 h-100">
+    <div class="detail-card-header">
+        <i class="fa fa-video"></i>
+        Service Centre Videos
 
-                <video controls
-                       preload="metadata"
-                       style="width:100%; border-radius:8px;">
-                    <source src="{{ item.video.url }}">
-                    Your browser does not support video playback.
-                </video>
+        <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
+              style="font-size:11px; border-radius:20px; padding:4px 10px;">
+            {{ status_videos|length }} Videos
+        </span>
+    </div>
 
-                <div class="mt-2">
-                    <strong>
-                        {{ item.get_status_display|default:item.status }}
-                    </strong>
+    <div class="detail-card-body">
 
-                    {% if item.note %}
-                        <p class="mb-1">{{ item.note }}</p>
-                    {% endif %}
+        <div style="
+            display:grid;
+            grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));
+            gap:16px;
+        ">
 
-                    <small class="text-muted">
-                        {{ item.uploaded_at|date:"d M Y, h:i A" }}
-                    </small>
+            {% for item in status_videos %}
+            <div style="
+                border:1px solid #e5e7eb;
+                border-radius:10px;
+                padding:8px;
+                background:#fff;
+                min-width:0;
+            ">
+
+                <!-- VIDEO -->
+                <div style="
+                    width:100%;
+                    height:145px;
+                    background:#000;
+                    border-radius:7px;
+                    overflow:hidden;
+                ">
+                    <video controls
+                           preload="metadata"
+                           style="
+                               width:100%;
+                               height:145px;
+                               object-fit:contain;
+                               display:block;
+                           ">
+                        <source src="{{ item.video.url }}">
+                        Your browser does not support video playback.
+                    </video>
                 </div>
 
+                <!-- VIDEO INFORMATION -->
+                <div style="padding:10px 3px 3px;">
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                        <strong style="font-size:13px; color:#1f2937;">
+                            {{ item.get_status_display|default:item.status }}
+                        </strong>
+
+                        <span class="badge bg-success bg-opacity-10 text-success"
+                              style="font-size:10px;">
+                            Uploaded
+                        </span>
+
+                    </div>
+
+                    {% if item.note %}
+                    <p class="text-muted mb-1 mt-2" style="font-size:12px;">
+                        {{ item.note }}
+                    </p>
+                    {% endif %}
+
+                    <div class="text-muted mt-2" style="font-size:11px;">
+                        <i class="fa fa-clock me-1"></i>
+                        {{ item.uploaded_at|date:"d M Y, h:i A" }}
+                    </div>
+
+                </div>
             </div>
+            {% endfor %}
+
         </div>
-        {% endfor %}
     </div>
 </div>
+{% endif %}
+
+
+{% if extra_charges %}
+   
+<!-- EXISTING EXTRA CHARGES -->
+<div class="card mb-4 shadow-sm border-0">
+
+    <div class="card-header bg-white border-bottom py-3">
+        <h5 class="mb-0 fw-bold">
+            <i class="fa fa-receipt me-2 text-primary"></i>
+            Added Extra Charges
+            <span class="badge bg-primary ms-2">
+                {{ extra_charges|length }}
+            </span>
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        {% for charge in extra_charges %}
+
+        <div class="border rounded-3 p-3 mb-3">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                <h6 class="text-primary fw-bold mb-0">
+                    <i class="fa fa-plus-circle me-1"></i>
+                    Extra Charge
+                </h6>
+
+                <span class="badge
+                    {% if charge.payment_status == 'Paid' %}
+                        bg-success
+                    {% elif charge.payment_status == 'Pending' %}
+                        bg-warning text-dark
+                    {% else %}
+                        bg-secondary
+                    {% endif %}">
+                    {{ charge.payment_status|default:"Pending" }}
+                </span>
+
+            </div>
+
+            <h5 class="fw-bold mt-3 mb-2">
+                ₹{{ charge.amount|floatformat:2 }}
+            </h5>
+
+            {% if charge.reason %}
+            <p class="text-muted small mb-2">
+                <i class="fa fa-note-sticky me-1"></i>
+                {{ charge.reason }}
+            </p>
+            {% endif %}
+
+            <small class="text-muted">
+                <i class="fa fa-calendar me-1"></i>
+                {{ charge.created_at|date:"d M Y, h:i A" }}
+            </small>
+
+        </div>
+
+        {% empty %}
+
+        <div class="text-center py-4 text-muted">
+            <i class="fa fa-receipt fa-2x mb-2 d-block opacity-25"></i>
+            <p class="mb-0">No extra charges added.</p>
+        </div>
+
+        {% endfor %}
+
+    </div>
+</div>
+
 {% endif %}
         <!-- Service Details -->
         <div class="detail-card">
@@ -678,6 +805,8 @@
                     </span>
                 </div>
                 {% endif %}
+
+
 
                 <hr class="billing-divider">
 

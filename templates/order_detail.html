@@ -387,42 +387,75 @@
         </div>
       </div>
     </div>
+
+<!-- ── SERVICE CENTRE VIDEOS ── -->
 {% if status_videos %}
-<div class="detail-section">
-    <h5>Service Centre Videos</h5>
+<div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
 
-    <div class="row">
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">
+                Order Updates
+            </p>
+            <h3 class="text-base font-semibold text-gray-800">
+                Service Centre Videos
+            </h3>
+        </div>
+
+        <span class="px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 text-xs font-semibold">
+            {{ status_videos|length }} Videos
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
         {% for item in status_videos %}
-        <div class="col-md-6 col-lg-4 mb-3">
-            <div class="card p-2 h-100">
+        <div class="border border-gray-200 rounded-xl p-2.5 bg-white h-full">
 
-                <video controls
-                       preload="metadata"
-                       style="width:100%; border-radius:8px;">
+            <!-- VIDEO PLAYER -->
+            <div class="w-full bg-black rounded-lg overflow-hidden">
+                <video
+                    controls
+                    preload="metadata"
+                    class="w-full h-36 object-contain">
                     <source src="{{ item.video.url }}">
                     Your browser does not support video playback.
                 </video>
+            </div>
 
-                <div class="mt-2">
-                    <strong>
+            <!-- VIDEO DETAILS -->
+            <div class="px-1 pt-3 pb-1">
+
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+
+                    <h4 class="text-sm font-semibold text-gray-800">
                         {{ item.get_status_display|default:item.status }}
-                    </strong>
+                    </h4>
 
-                    {% if item.note %}
-                        <p class="mb-1">{{ item.note }}</p>
-                    {% endif %}
+                    <span class="text-xs text-cyan-700 bg-cyan-50 px-2 py-1 rounded-md">
+                        Video
+                    </span>
 
-                    <small class="text-muted">
-                        {{ item.uploaded_at|date:"d M Y, h:i A" }}
-                    </small>
                 </div>
+
+                {% if item.note %}
+                <p class="text-xs text-gray-500 mt-2">
+                    {{ item.note }}
+                </p>
+                {% endif %}
+
+                <p class="text-xs text-gray-400 mt-2">
+                    {{ item.uploaded_at|date:"d M Y, h:i A" }}
+                </p>
 
             </div>
         </div>
         {% endfor %}
+
     </div>
 </div>
 {% endif %}
+
     <!-- ── SERVICES TABLE ── -->
     <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
       <p class="text-xs text-gray-400 uppercase tracking-widest mb-4">Services Requested</p>

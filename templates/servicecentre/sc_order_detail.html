@@ -612,55 +612,100 @@
             {% endif %}
             {% endwith %}
 
-            <!-- SERVICE CENTRE STATUS VIDEOS -->
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
-                    <i class="fa fa-video text-primary"></i>
-                    <h6 class="mb-0 fw-bold">Service Centre Videos</h6>
-                    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary">
-                        {{ status_videos|length }} uploaded
-                    </span>
-                </div>
-                <div class="card-body">
-                    {% for video_record in status_videos %}
-                        {% if video_record.video %}
-                        <div class="border rounded-3 p-3 mb-3">
-                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                                <strong>
+<!-- SERVICE CENTRE STATUS VIDEOS -->
+<div class="card shadow-sm border-0 mb-4">
+
+    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+        <i class="fa fa-video text-primary"></i>
+
+        <h6 class="mb-0 fw-bold">Service Centre Videos</h6>
+
+        <span class="ms-auto badge bg-primary bg-opacity-10 text-primary">
+            {{ status_videos|length }} uploaded
+        </span>
+    </div>
+
+    <div class="card-body">
+
+        <div class="row g-3">
+
+            {% for video_record in status_videos %}
+                {% if video_record.video %}
+
+                <div class="col-12 col-md-6 col-lg-6">
+
+                    <div class="card border rounded-3 p-2 h-100">
+
+                        <!-- VIDEO PLAYER -->
+                        <div class="w-100 bg-dark rounded-2 overflow-hidden">
+                            <video
+                                controls
+                                preload="metadata"
+                                class="w-100 d-block"
+                                style="height:150px; object-fit:contain; background:#000;">
+                                <source src="{{ video_record.video.url }}">
+                                Your browser does not support video playback.
+                            </video>
+                        </div>
+
+                        <!-- VIDEO DETAILS -->
+                        <div class="pt-2 px-1">
+
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+
+                                <strong class="small text-dark">
                                     {% if video_record.status == 'order_received' %}
-                                        Order Received - Unboxing Video
+                                        order_received
                                     {% elif video_record.status == 'ready_for_delivery' %}
-                                        Ready for Delivery - Packing Video
+                                        ready_for_delivery
                                     {% else %}
                                         {{ video_record.status|title }}
                                     {% endif %}
                                 </strong>
-                                <span class="badge bg-success">Uploaded</span>
+
+                                <span class="badge bg-success">
+                                    Uploaded
+                                </span>
+
                             </div>
-                            <video controls preload="metadata"
-                                   style="width:100%;max-height:360px;background:#000;border-radius:8px;">
-                                <source src="{{ video_record.video.url }}">
-                                Your browser does not support video playback.
-                            </video>
+
                             {% if video_record.note %}
-                            <p class="small text-muted mt-2 mb-1">{{ video_record.note }}</p>
+                            <p class="small text-muted mt-2 mb-1">
+                                {{ video_record.note }}
+                            </p>
                             {% endif %}
+
                             {% if video_record.uploaded_at %}
                             <div class="small text-muted mt-2">
                                 <i class="fa fa-clock me-1"></i>
                                 {{ video_record.uploaded_at|date:"d M Y, h:i A" }}
                             </div>
                             {% endif %}
+
                         </div>
-                        {% endif %}
-                    {% empty %}
-                        <div class="text-center py-4 text-muted">
-                            <i class="fa fa-video fa-2x mb-2 d-block opacity-25"></i>
-                            <p class="mb-0">No Service Centre videos uploaded yet.</p>
-                        </div>
-                    {% endfor %}
+
+                    </div>
+
                 </div>
-            </div>
+
+                {% endif %}
+
+            {% empty %}
+
+                <div class="col-12">
+                    <div class="text-center py-4 text-muted">
+                        <i class="fa fa-video fa-2x mb-2 d-block opacity-25"></i>
+                        <p class="mb-0">No Service Centre videos uploaded yet.</p>
+                    </div>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+</div>
+
 
             <!-- ADMIN STATUS HISTORY (read-only) -->
             {% comment %} <div class="card shadow-sm border-0 mb-4">
@@ -919,55 +964,76 @@
     </div>
 </div>
 
-<!-- EXISTING EXTRA CHARGES -->
-<div class="card mb-4">
 
-    <div class="card-header">
-        <h5 class="mb-0">Added Extra Charges</h5>
+<!-- EXISTING EXTRA CHARGES -->
+<div class="card mb-4 shadow-sm border-0">
+
+    <div class="card-header bg-white border-bottom py-3">
+        <h5 class="mb-0 fw-bold">
+            <i class="fa fa-receipt me-2 text-primary"></i>
+            Added Extra Charges
+            <span class="badge bg-primary ms-2">
+                {{ extra_charges|length }}
+            </span>
+        </h5>
     </div>
 
     <div class="card-body">
 
-        {% for log in order.status_logs.all %}
+        {% for charge in extra_charges %}
 
-            {% if log.note|slice:":16" == "SC_EXTRA_CHARGE" %}
+        <div class="border rounded-3 p-3 mb-3">
 
-                {% with parts=log.note|cut:"SC_EXTRA_CHARGE|" %}
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
 
-                <div class="border rounded p-3 mb-2">
+                <h6 class="text-primary fw-bold mb-0">
+                    <i class="fa fa-plus-circle me-1"></i>
+                    Extra Charge
+                </h6>
 
-                    <h6 class="text-primary">
-                        Extra Charge
-                    </h6>
+                <span class="badge
+                    {% if charge.payment_status == 'Paid' %}
+                        bg-success
+                    {% elif charge.payment_status == 'Pending' %}
+                        bg-warning text-dark
+                    {% else %}
+                        bg-secondary
+                    {% endif %}">
+                    {{ charge.payment_status|default:"Pending" }}
+                </span>
 
-                    <strong>
-                        ₹{{ parts }}
-                    </strong>
+            </div>
 
-                    <small class="text-muted d-block mt-2">
-                        Added by: {{ log.updated_by }}
-                    </small>
+            <h5 class="fw-bold mt-3 mb-2">
+                ₹{{ charge.amount|floatformat:2 }}
+            </h5>
 
-                    <small class="text-muted">
-                        {{ log.created_at|date:"d M Y, h:i A" }}
-                    </small>
-
-                </div>
-
-                {% endwith %}
-
+            {% if charge.reason %}
+            <p class="text-muted small mb-2">
+                <i class="fa fa-note-sticky me-1"></i>
+                {{ charge.reason }}
+            </p>
             {% endif %}
+
+            <small class="text-muted">
+                <i class="fa fa-calendar me-1"></i>
+                {{ charge.created_at|date:"d M Y, h:i A" }}
+            </small>
+
+        </div>
 
         {% empty %}
 
-            <p class="text-muted mb-0">
-                No extra charges added.
-            </p>
+        <div class="text-center py-4 text-muted">
+            <i class="fa fa-receipt fa-2x mb-2 d-block opacity-25"></i>
+            <p class="mb-0">No extra charges added.</p>
+        </div>
 
         {% endfor %}
 
     </div>
 </div>
+
             <!-- DELIVERY INFO -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">

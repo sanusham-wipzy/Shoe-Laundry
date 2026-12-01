@@ -888,6 +888,7 @@ def store_orderss(request):
 # ─────────────────────────────────────────────
 # ORDER DETAIL
 # ─────────────────────────────────────────────
+
 @store_login_required
 def store_order_detail(request, order_id):
     store_id = request.session.get("store_id")
@@ -915,6 +916,7 @@ def store_order_detail(request, order_id):
                 "transactions",
                 "sc_status_updates",
                 "status_logs",
+                "extra_charges",
             )
             .get(
                 order_id=order_id,
@@ -953,6 +955,7 @@ def store_order_detail(request, order_id):
                         "Store",
                     ),
                 )
+
                 log_activity(
                     actor_name=request.session.get("store_name", "Store"),
                     action="UPDATE",
@@ -960,6 +963,7 @@ def store_order_detail(request, order_id):
                     source="Store",
                     comment=f"Order #{order.order_id} cancelled by Store."
                 )
+
                 messages.success(
                     request,
                     f"Order {order.order_id} cancelled successfully.",
@@ -1134,21 +1138,13 @@ def store_order_detail(request, order_id):
     photos = [
         media
         for media in media_files
-        if getattr(
-            media,
-            "media_type",
-            ""
-        ) == "photo"
+        if getattr(media, "media_type", "") == "photo"
     ]
 
     videos = [
         media
         for media in media_files
-        if getattr(
-            media,
-            "media_type",
-            ""
-        ) == "video"
+        if getattr(media, "media_type", "") == "video"
     ]
 
     order_source = (
@@ -1156,6 +1152,18 @@ def store_order_detail(request, order_id):
         if collection_point
         else "Store"
     )
+
+    # EXTRA CHARGES
+    extra_charges = order.extra_charges.all().order_by(
+        "-created_at"
+    )
+
+    # STATUS VIDEOS
+    status_videos = order.status_videos.filter(
+        video__isnull=False
+    ).exclude(
+        video=''
+    ).order_by('-uploaded_at')
 
     context = {
         "order": order,
@@ -1181,13 +1189,10 @@ def store_order_detail(request, order_id):
         "photos": photos,
         "videos": videos,
         "order_source": order_source,
-        'status_videos': status_videos,
+        "status_videos": status_videos,
+        "extra_charges": extra_charges,
     }
-    status_videos = order.status_videos.filter(
-        video__isnull=False
-    ).exclude(
-        video=''
-    ).order_by('-uploaded_at')
+
     return render(
         request,
         "store/store_order_detail.html",

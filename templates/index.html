@@ -1,1850 +1,700 @@
+
+{% extends 'base_public.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
+{% block content %}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <main>
+            <!-- Banner Home Section -->
+            <section class="section banner-home-section">
+                <div class="banner-home__page-layout">
+                    <div class="banner-home">
 
-    <title>KLINXIE | Professional Shoe Laundry</title>
+<form action="{% url 'index' %}"
+      method="POST"
+      class="register-form"
+      autocomplete="off">
 
-    <meta name="description"
-          content="KLINXIE provides professional shoe laundry, cleaning, care and finishing services.">
+    {% csrf_token %}
 
-    <link rel="icon"
-          type="image/png"
-          href="{% static 'admin/images/KLINXIE-logo.png' %}">
+    <span class="form-title font-sm animation-box anim-slow anim-delay-sm"
+          data-animation="fade-up">
+        Track Your Order
+    </span>
 
-    <!-- =====================================================
-         EXISTING PROJECT CSS
-    ====================================================== -->
+    <div class="form-container">
 
-    <link rel="stylesheet"
-          href="{% static 'sc/css/landing-fontawesome.css' %}">
+        <!-- ORDER ID -->
+        <div class="form-input">
 
-    <link rel="stylesheet"
-          href="{% static 'sc/css/landing-bootstrap.css' %}">
+            <label class="input-label" for="order_id">
+                Order ID
+            </label>
 
-    <link rel="stylesheet"
-          href="{% static 'sc/css/landing-style.css' %}">
-
-    <!-- KLINXIE CUSTOM CSS -->
-    <link rel="stylesheet"
-          href="{% static 'sc/css/shoe_laundry_landing.css' %}">
-</head>
-
-
-<body>
-
-
-<!-- =====================================================
-     TOP BAR
-====================================================== -->
-
-<div class="sl-topbar">
-
-    <div class="sl-container sl-topbar-inner">
-
-        <div class="sl-topbar-info">
-
-            <span>
-                <i class="fa-solid fa-clock"></i>
-                Opening Hours:
-            </span>
-
-            <span>
-                Monday to Saturday (9:00 AM - 8:00 PM)
-            </span>
+<input class="input-form"
+       id="order_id"
+       name="order_id"
+       type="text"
+       placeholder="Enter Order ID"
+       value="{{ order_id|default:'' }}"
+       autocomplete="off">
 
         </div>
 
-        <div class="sl-topbar-right">
-            <span>Professional Shoe Care</span>
-        </div>
+        <!-- PHONE NUMBER -->
+        <div class="form-input">
 
-    </div>
+            <label class="input-label" for="phone">
+                Phone Number
+            </label>
+
+            <input class="input-form"
+                   id="phone"
+                   name="phone"
+                   type="tel"
+                   placeholder="Enter Your Phone Number"
+                   value="{{ request.POST.phone|default:'' }}"
+                   autocomplete="tel"
+                   required>
+
+        </div>
+<!-- error  -->
+{% if error %}
+<div id="trackOrderError"
+     class="flex items-center justify-between gap-3 p-4 mb-4 rounded-xl bg-red-50 border border-red-200 text-red-600">
+
+    <span>{{ error }}</span>
+
+    <button type="button"
+            onclick="closeTrackError()"
+            class="text-red-600 hover:text-red-800 text-xl font-bold">
+        &times;
+    </button>
 
 </div>
+{% endif %}
 
-
-<!-- =====================================================
-     NAVBAR
-====================================================== -->
-
-<header class="sl-header">
-
-    <div class="sl-container sl-navbar">
-
-        <!-- LOGO -->
-
-        <a href="{% url 'index' %}"
-           class="sl-logo">
-
-            <img src="{% static 'admin/images/KLINXIE-logo.png' %}"
-                 alt="KLINXIE Shoe Laundry">
-
-        </a>
-
-
-        <!-- DESKTOP NAV -->
-
-        <nav class="sl-nav-links"
-             aria-label="Main Navigation">
-
-            <a href="{% url 'index' %}"
-               class="active">
-                Home
-            </a>
-
-            <a href="{% url 'about_us' %}">
-                About Us
-            </a>
-
-            <a href="{% url 'support' %}">
-                Support
-            </a>
-
-            <a href="{% url 'contact_us' %}">
-                Contact Us
-            </a>
-
-        </nav>
-
-
-        <!-- TRACK ORDER -->
-
-        <a href="#track-order"
-           class="sl-track-button">
-
-            <span>TRACK ORDER</span>
-
-            <i class="fa-solid fa-arrow-right"></i>
-
-        </a>
-
-
-        <!-- MOBILE BUTTON -->
-
-        <button type="button"
-        class="sl-menu-button"
-        id="slMenuButton"
-        aria-label="Open menu"
-        aria-expanded="false"
-        onclick="toggleLandingMenu(event)">
-
-    <i class="fa-solid fa-bars" id="slMenuIcon"></i>
-
-</button>
-
-    </div>
-
-
-    <!-- MOBILE MENU -->
-
-    <div class="sl-mobile-menu"
-         id="slMobileMenu">
-
-        <a href="{% url 'index' %}">
-            Home
-        </a>
-
-        <a href="{% url 'about_us' %}">
-            About Us
-        </a>
-
-        <a href="{% url 'support' %}">
-            Support
-        </a>
-
-        <a href="{% url 'contact_us' %}">
-            Contact Us
-        </a>
-
-        <a href="#track-order"
-           class="sl-mobile-track">
+        <!-- SUBMIT BUTTON -->
+        <button class="submit-button" type="submit">
             Track Order
-        </a>
-
-    </div>
-
-</header>
-
-
-<!-- =====================================================
-     HERO
-====================================================== -->
-
-<section class="sl-hero">
-
-    <!-- HERO SLIDER -->
-
-    <div class="sl-hero-slider"
-         id="slHeroSlider">
-
-        <div class="sl-hero-slide active">
-
-            <img src="{% static 'admin/images/shoe_hero_1.jpg' %}"
-                 alt="Professional shoe laundry">
-
-        </div>
-
-
-        <div class="sl-hero-slide">
-
-            <img src="{% static 'admin/images/shoe_hero_2.jpg' %}"
-                 alt="Shoe cleaning service">
-
-        </div>
-
-
-        <div class="sl-hero-slide">
-
-            <img src="{% static 'admin/images/shoe_hero_3.jpg' %}"
-                 alt="Premium shoe care">
-
-        </div>
-
-    </div>
-
-
-    <div class="sl-hero-overlay"></div>
-
-
-    <div class="sl-container sl-hero-content">
-
-        <div class="sl-hero-text">
-
-            <div class="sl-eyebrow">
-
-                <span></span>
-
-                PROFESSIONAL SHOE LAUNDRY
-
-            </div>
-
-
-            <h1>
-                Fresh Shoes.
-                <br>
-                <em>Every Time.</em>
-            </h1>
-
-
-            <p>
-                Professional cleaning, treatment and finishing
-                for sneakers, sports shoes, leather shoes and
-                your favourite footwear.
-            </p>
-
-
-            <div class="sl-hero-buttons">
-
-                <a href="#track-order"
-                   class="sl-btn sl-btn-green">
-
-                    Track Your Order
-
-                    <i class="fa-solid fa-arrow-right"></i>
-
-                </a>
-
-
-                <a href="{% url 'about_us' %}"
-                   class="sl-btn sl-btn-white">
-
-                    Discover More
-
-                </a>
-
-            </div>
-
-        </div>
-
-
-        <!-- HERO CARD -->
-
-        <div class="sl-hero-card">
-
-            <div class="sl-hero-card-icon">
-
-                <i class="fa-solid fa-star"></i>
-
-            </div>
-
-            <div>
-
-                <strong>
-                    Professional Care
-                </strong>
-
-                <span>
-                    Clean · Restore · Refresh
-                </span>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- SLIDER DOTS -->
-
-    <div class="sl-hero-dots"
-         id="slHeroDots">
-
-        <button class="active"
-                type="button"
-                data-slide="0"
-                aria-label="Slide 1">
-        </button>
-
-        <button type="button"
-                data-slide="1"
-                aria-label="Slide 2">
-        </button>
-
-        <button type="button"
-                data-slide="2"
-                aria-label="Slide 3">
+            <i class="fa-solid fa-arrow-right"></i>
         </button>
 
     </div>
 
-</section>
+</form>
 
 
-<!-- =====================================================
-     FEATURE CARDS
-====================================================== -->
-<!-- ================= FEATURE SERVICE CARDS ================= -->
-<section class="sl-feature-section">
-    <div class="sl-container">
+                        <div class="spacer"></div>
 
-        <div class="sl-feature-grid">
+                        <div class="banner-description">
+                            <span class="banner-pretitle font-sm animation-box anim-fast anim-delay-sm" data-animation="fade-up">Professional cleaning and care for all your favourite shoes.</span>
+                            <div class="banner-title-and-menu">
+                                <h1 class="banner-title animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                                    
+PROFESSIONAL <br>SHOE LAUNDRY
+                                </h1>
 
-            <!-- Card 1 -->
-            <div class="service-card-wrapper">
-                <div class="service-card">
-                    <div class="service-card_inner">
+                                <div class="banner-icon-wrapper">
+                                    <div class="banner-icon-second">
+                                        <i class="banner-icon fa-solid fa-circle-arrow-right"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-                        <div class="box-icon">
-                            <i class="fa-solid fa-shoe-prints"></i>
+            <!-- Service Section -->
+            <section class="section service-section">
+                <div class="page-container service__page-layout">
+                    <div class="service-home">
+                        <div class="service-top">
+                            <div class="section-marker">
+                                <i class="section-icon fa-solid fa-shoe-prints"></i>
+                                <span class="section-name font-xs">Our Services</span>
+                            </div>
+
+                            <h2 class="service-heading">Professional Shoe Cleaning Services</h2>
                         </div>
 
-                        <div class="service-content">
-                            <h3 class="box-title">
-                                <a href="#services">Deep Cleaning</a>
-                            </h3>
+                        <div class="service-tabs-container">
+                            <div class="service-option-tabs" id="serviceTabs">
+                                <button class="option-button active-button" data-tab-target="#residential-pickup" type="button">
+                                    Sneaker Cleaning
+                                </button>
+                                <button class="option-button" data-tab-target="#commercial-collection" type="button">
+                                    Deep Shoe Cleaning
+                                </button>
+                                <button class="option-button" data-tab-target="#sustainability-support" type="button">
+                                    Premium Shoe Care
+                                </button>
+                            </div>
 
-                            <p class="service-card_text">
-                                Professional cleaning for dirt, stains
-                                and everyday buildup.
-                            </p>
+                            <div class="service-option-content" id="serviceTabsContent">
+                                <!-- Residential Pickup -->
+                                <div class="service-option-description tab-pane active show" id="residential-pickup">
+                                    <div class="option-description-img-image">
+                                        <img src="{% static 'landing/images/sneaker.jpeg' %}" alt="Service img" class="option-description-img animation-box anim-normal anim-delay-none" data-animation="fade-up">
+                                    </div>
+
+                                    <div class="option-description">
+                                        <h3 class="option-title animation-box anim-fast anim-delay-none" data-animation="fade-up">
+                                             Professional Sneaker Cleaning
+                                        </h3>
+                                        <p class="option-text animation-box anim-fast anim-delay-sm" data-animation="fade-up">
+                                            
+                                Restore your favourite sneakers with expert cleaning that removes dirt, <br>
+                                stains and odours while keeping them fresh and looking their best.
+                                        </p>
+
+                                        <div class="animation-box anim-fast anim-delay-md" data-animation="fade-up">
+                                            <a href="#" class="option-service service-button">
+                                                Get Service
+                                                <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Commercial Collection -->
+                                <div class="service-option-description tab-pane" id="commercial-collection">
+                                    <div class="option-description-img-image">
+                                        <img src="{% static 'landing/images/deep.jpeg' %}" alt="Service img" class="option-description-img animation-box anim-normal anim-delay-none" data-animation="fade-up">
+                                    </div>
+
+                                    <div class="option-description">
+                                        <h3 class="option-title animation-box anim-fast anim-delay-none" data-animation="fade-up">
+                                             Deep Cleaning for Everyday Footwear
+                                        </h3>
+                                        <p class="option-text animation-box anim-fast anim-delay-sm" data-animation="fade-up">
+   Give your everyday shoes a fresh new look with our deep cleaning service.
+            We remove stubborn dirt, stains and unwanted odours while carefully
+            cleaning every part of your footwear.
+                                        </p>
+
+                                        <div class="animation-box anim-fast anim-delay-md" data-animation="fade-up">
+                                            <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                                Get Service
+                                                <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Sustainability Support -->
+                                <div class="service-option-description tab-pane" id="sustainability-support">
+                                    <div class="option-description-img-image">
+                                        <img src="{% static 'landing/images/Premium.jpeg' %}" alt="Service img" class="option-description-img animation-box anim-normal anim-delay-none" data-animation="fade-up">
+                                    </div>
+
+                                    <div class="option-description">
+                                        <h3 class="option-title animation-box anim-fast anim-delay-none" data-animation="fade-up">
+                                             Premium Care for Leather & Delicate Shoes
+                                        </h3>
+                                        <p class="option-text animation-box anim-fast anim-delay-sm" data-animation="fade-up">
+                                                       Keep your premium footwear looking its best with our specialised shoe
+            care service. Gentle cleaning and careful polishing help maintain the
+            appearance, finish and quality of your favourite shoes.
+
+                                        </p>
+
+                                        <div class="animation-box anim-fast anim-delay-md" data-animation="fade-up">
+                                            <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                                Get Service
+                                                <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
+                    </div>
+                </div>
+            </section>
 
+            <!-- About Section -->
+<!-- About Section -->
+<section class="section about-section">
+    <div class="page-container about__page-layout">
+        <div class="about-home">
+            <div class="about-content-image">
+                <div class="card-achievement animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                    <i class="achievement-icon fa-solid fa-shoe-prints"></i>
+                    <div class="achievement-desription">
+                        <span class="name-achievement font-md">Expert Shoe Care</span>
+                        <p class="achievement-subtitle">Best Cleaning <br>You Can Trust</p>
                     </div>
                 </div>
             </div>
 
-
-            <!-- Card 2 -->
-            <div class="service-card-wrapper">
-                <div class="service-card">
-                    <div class="service-card_inner">
-
-                        <div class="box-icon">
-                            <i class="fa-solid fa-shield"></i>
-                        </div>
-
-                        <div class="service-content">
-                            <h3 class="box-title">
-                                <a href="#services">Safe Shoe Care</a>
-                            </h3>
-
-                            <p class="service-card_text">
-                                Careful treatment selected according
-                                to your shoe material.
-                            </p>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-
-            <!-- Card 3 -->
-            <div class="service-card-wrapper">
-                <div class="service-card">
-                    <div class="service-card_inner">
-
-                        <div class="box-icon">
-                            <i class="fa-solid fa-star"></i>
-                        </div>
-
-                        <div class="service-content">
-                            <h3 class="box-title">
-                                <a href="#track-order">
-                                    Easy Order Tracking
-                                </a>
-                            </h3>
-
-                            <p class="service-card_text">
-                                Check your shoe cleaning progress
-                                whenever you need.
-                            </p>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-    </div>
-</section>
-
-<!-- =====================================================
-     ABOUT
-====================================================== -->
-
-<section class="sl-section sl-about-section"
-         id="about">
-
-    <div class="sl-container sl-about-grid">
-
-
-        <!-- IMAGES -->
-
-        <div class="sl-about-images">
-
-            <div class="sl-about-main-image">
-
-                <img src="{% static 'admin/images/shoe_about_1.jpg' %}"
-                     alt="KLINXIE shoe cleaning">
-
-            </div>
-
-
-            <div class="sl-about-small-image">
-
-                <img src="{% static 'admin/images/shoe_about_2.jpg' %}"
-                     alt="Professional shoe care">
-
-            </div>
-
-
-            <div class="sl-about-badge">
-
-                <strong>
-                    100%
-                </strong>
-
-                <span>
-                    Care Focused
-                </span>
-
-            </div>
-
-        </div>
-
-
-        <!-- CONTENT -->
-
-        <div class="sl-about-content">
-
-            <div class="sl-section-label">
-
-                <span></span>
-
-                ABOUT KLINXIE
-
-            </div>
-
-
-            <h2>
-                We Give Your Shoes
-                <br>
-                <span>A Fresh Start.</span>
-            </h2>
-
-
-            <p>
-                KLINXIE provides professional shoe laundry
-                and care services designed to bring your
-                favourite footwear back to life.
-            </p>
-
-
-            <p>
-                From everyday sneakers to delicate footwear,
-                our cleaning process focuses on proper
-                treatment, hygiene and finishing.
-            </p>
-
-
-            <div class="sl-check-list">
-
-                <div>
-
-                    <i class="fa-solid fa-check"></i>
-
-                    <span>
-                        Professional cleaning process
-                    </span>
-
+            <div class="about-content-description">
+                <div class="section-marker animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                    <i class="section-icon fa-solid fa-shoe-prints"></i>
+                    <span class="section-name font-xs">About Us</span>
                 </div>
 
-                <div>
-
-                    <i class="fa-solid fa-check"></i>
-
-                    <span>
-                        Material-friendly treatment
-                    </span>
-
-                </div>
-
-                <div>
-
-                    <i class="fa-solid fa-check"></i>
-
-                    <span>
-                        Quality-focused finishing
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <a href="{% url 'about_us' %}"
-               class="sl-outline-button">
-
-                Learn More About Us
-
-                <i class="fa-solid fa-arrow-right"></i>
-
-            </a>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- =====================================================
-     SERVICES
-====================================================== -->
-
-<section class="sl-section sl-services-section"
-         id="services">
-
-    <div class="sl-container">
-
-
-        <div class="sl-section-heading">
-
-            <div class="sl-section-label center">
-
-                <span></span>
-
-                OUR SERVICES
-
-                <span></span>
-
-            </div>
-
-
-            <h2>
-                Complete Shoe Care Services
-            </h2>
-
-
-            <p>
-                Professional cleaning and care for different
-                types of footwear.
-            </p>
-
-        </div>
-
-
-        <div class="sl-services-grid">
-
-
-            <!-- SERVICE 1 -->
-
-            <div class="sl-service-card">
-
-                <div class="sl-service-image">
-
-                    <img src="{% static 'admin/images/shoe_service_1.jpg' %}"
-                         alt="Sneaker deep cleaning">
-
-                </div>
-
-                <div class="sl-service-content">
-
-                    <div class="sl-service-icon">
-
-                        <i class="fa-solid fa-check"></i>
-
-                    </div>
-
-                    <h3>
-                        Sneaker Deep Cleaning
-                    </h3>
-
-                    <p>
-                        Remove dirt, stains and buildup
-                        with professional cleaning.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- SERVICE 2 -->
-
-            <div class="sl-service-card">
-
-                <div class="sl-service-image">
-
-                    <img src="{% static 'admin/images/shoe_service_2.jpg' %}"
-                         alt="Shoe washing">
-
-                </div>
-
-                <div class="sl-service-content">
-
-                    <div class="sl-service-icon">
-
-                        <i class="fa-solid fa-droplet"></i>
-
-                    </div>
-
-                    <h3>
-                        Shoe Washing
-                    </h3>
-
-                    <p>
-                        Thorough cleaning and washing
-                        for everyday footwear.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- SERVICE 3 -->
-
-            <div class="sl-service-card">
-
-                <div class="sl-service-image">
-
-                    <img src="{% static 'admin/images/shoe_service_3.jpg' %}"
-                         alt="Shoe restoration">
-
-                </div>
-
-                <div class="sl-service-content">
-
-                    <div class="sl-service-icon">
-
-                        <i class="fa-solid fa-star"></i>
-
-                    </div>
-
-                    <h3>
-                        Shoe Restoration
-                    </h3>
-
-                    <p>
-                        Restore the appearance and freshness
-                        of your favourite shoes.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- SERVICE 4 -->
-
-            <div class="sl-service-card">
-
-                <div class="sl-service-image">
-
-                    <img src="{% static 'admin/images/shoe_service_4.jpg' %}"
-                         alt="Leather shoe care">
-
-                </div>
-
-                <div class="sl-service-content">
-
-                    <div class="sl-service-icon">
-
-                        <i class="fa-solid fa-shield"></i>
-
-                    </div>
-
-                    <h3>
-                        Leather Shoe Care
-                    </h3>
-
-                    <p>
-                        Gentle care and finishing for
-                        leather footwear.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- SERVICE 5 -->
-
-            <div class="sl-service-card">
-
-                <div class="sl-service-image">
-
-                    <img src="{% static 'admin/images/shoe_service_5.jpg' %}"
-                         alt="Shoe finishing">
-
-                </div>
-
-                <div class="sl-service-content">
-
-                    <div class="sl-service-icon">
-
-                        <i class="fa-solid fa-check"></i>
-
-                    </div>
-
-                    <h3>
-                        Premium Finishing
-                    </h3>
-
-                    <p>
-                        Final finishing to make your shoes
-                        look clean and refreshed.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- =====================================================
-     PROCESS
-====================================================== -->
-
-<section class="sl-section sl-process-section">
-
-    <div class="sl-container">
-
-
-        <div class="sl-section-heading">
-
-            <div class="sl-section-label center">
-
-                <span></span>
-
-                HOW IT WORKS
-
-                <span></span>
-
-            </div>
-
-            <h2>
-                Simple Shoe Care Process
-            </h2>
-
-            <p>
-                From pickup to delivery, we take care
-                of every step.
-            </p>
-
-        </div>
-
-
-        <div class="sl-process-grid">
-
-
-            <!-- PROCESS 1 -->
-
-            <div class="sl-process-card">
-
-                <div class="sl-process-number">
-                    01
-                </div>
-
-                <div class="sl-process-icon">
-
-                    <i class="fa-solid fa-box"></i>
-
-                </div>
-
-                <h3>
-                    Receive
-                </h3>
-
-                <p>
-                    Your shoes are received and inspected.
-                </p>
-
-            </div>
-
-
-            <!-- PROCESS 2 -->
-
-            <div class="sl-process-card">
-
-                <div class="sl-process-number">
-                    02
-                </div>
-
-                <div class="sl-process-icon">
-
-                    <i class="fa-solid fa-magnifying-glass"></i>
-
-                </div>
-
-                <h3>
-                    Inspect
-                </h3>
-
-                <p>
-                    We identify material and cleaning needs.
-                </p>
-
-            </div>
-
-
-            <!-- PROCESS 3 -->
-
-            <div class="sl-process-card">
-
-                <div class="sl-process-number">
-                    03
-                </div>
-
-                <div class="sl-process-icon">
-
-                    <i class="fa-solid fa-sparkles"></i>
-
-                </div>
-
-                <h3>
-                    Clean
-                </h3>
-
-                <p>
-                    Shoes go through the appropriate
-                    cleaning process.
-                </p>
-
-            </div>
-
-
-            <!-- PROCESS 4 -->
-
-            <div class="sl-process-card">
-
-                <div class="sl-process-number">
-                    04
-                </div>
-
-                <div class="sl-process-icon">
-
-                    <i class="fa-solid fa-check"></i>
-
-                </div>
-
-                <h3>
-                    Deliver
-                </h3>
-
-                <p>
-                    Your refreshed shoes are ready
-                    for collection.
-                </p>
-
-            </div>
-
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- =====================================================
-     STATS
-====================================================== -->
-
-<section class="sl-stats-section">
-
-    <div class="sl-container">
-
-        <div class="sl-stats-grid">
-
-
-            <!-- STAT 1 -->
-
-            <div class="sl-stat-item">
-
-                <div class="sl-stat-icon">
-
-                    <i class="fa-solid fa-bag-shopping"></i>
-
-                </div>
-
-                <strong>
-                    {{ stats.total_orders }}
-                </strong>
-
-                <span>
-                    Orders Placed
-                </span>
-
-            </div>
-
-
-            <!-- STAT 2 -->
-
-            <div class="sl-stat-item">
-
-                <div class="sl-stat-icon">
-
-                    <i class="fa-solid fa-clock"></i>
-
-                </div>
-
-                <strong>
-                    {{ stats.on_time_pct }}
-                </strong>
-
-                <span>
-                    On-Time Service
-                </span>
-
-            </div>
-
-
-            <!-- STAT 3 -->
-
-            <div class="sl-stat-item">
-
-                <div class="sl-stat-icon">
-
-                    <i class="fa-solid fa-star"></i>
-
-                </div>
-
-                <strong>
-                    {{ stats.happy_customers }}
-                </strong>
-
-                <span>
-                    Happy Customers
-                </span>
-
-            </div>
-
-
-            <!-- STAT 4 -->
-
-            <div class="sl-stat-item">
-
-                <div class="sl-stat-icon">
-
-                    <i class="fa-solid fa-check"></i>
-
-                </div>
-
-                <strong>
-                    {{ stats.total_services }}
-                </strong>
-
-                <span>
-                    Services Delivered
-                </span>
-
-            </div>
-
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- =====================================================
-     REVIEWS
-====================================================== -->
-
-<section class="sl-section sl-reviews-section">
-
-    <div class="sl-container">
-
-
-        <div class="sl-section-heading">
-
-            <div class="sl-section-label center">
-
-                <span></span>
-
-                CUSTOMER REVIEWS
-
-                <span></span>
-
-            </div>
-
-            <h2>
-                What Our Customers Say
-            </h2>
-
-            <p>
-                Real experiences from KLINXIE customers.
-            </p>
-
-        </div>
-
-
-        {% if reviews %}
-
-        <div class="sl-reviews-grid">
-
-
-            {% for review in reviews %}
-
-            <div class="sl-review-card">
-
-
-                <div class="sl-review-top">
-
-                    <div class="sl-review-avatar">
-
-                        {{ review.customer.customer_name|first|upper }}
-
-                    </div>
-
-
-                    <div>
-
-                        <h3>
-                            {{ review.customer.customer_name }}
-                        </h3>
-
-                        {% if review.is_verified %}
-
-                        <span class="sl-verified">
-
-                            <i class="fa-solid fa-check"></i>
-
-                            Verified Customer
-
-                        </span>
-
-                        {% endif %}
-
-                    </div>
-
-                </div>
-
-
-                <div class="sl-rating">
-
-                    {% for i in "12345" %}
-
-                        {% if forloop.counter <= review.rating %}
-
-                            <i class="fa-solid fa-star"></i>
-
-                        {% else %}
-
-                            <i class="fa-regular fa-star"></i>
-
-                        {% endif %}
-
-                    {% endfor %}
-
-                </div>
-
-
-                <p class="sl-review-text">
-                    “{{ review.review_text }}”
-                </p>
-
-
-            </div>
-
-            {% endfor %}
-
-
-        </div>
-
-        {% else %}
-
-        <div class="sl-empty-reviews">
-
-            <i class="fa-solid fa-star"></i>
-
-            <p>
-                Customer reviews will appear here.
-            </p>
-
-        </div>
-
-        {% endif %}
-
-    </div>
-
-</section>
-
-
-<!-- =====================================================
-     TRACK ORDER
-====================================================== -->
-
-<section class="sl-track-section"
-         id="track-order">
-
-    <div class="sl-container">
-
-
-        <div class="sl-track-box">
-
-
-            <div class="sl-track-content">
-
-                <div class="sl-section-label light">
-
-                    <span></span>
-
-                    ORDER TRACKING
-
-                </div>
-
-
-                <h2>
-                    Track Your Shoe Cleaning Order
+                <h2 class="about-header animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                    Bringing Your Favourite Shoes Back to Life
                 </h2>
 
-
-                <p>
-                    Enter your order ID and mobile number
-                    to check your latest order status.
+                <p class="about-description animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                    At KLINXIE, we provide professional shoe cleaning and care
+                    to keep your footwear fresh, clean and looking its best.
+                    From everyday sneakers to premium leather shoes, our team
+                    uses careful cleaning techniques and attention to detail
+                    to deliver quality results you can trust.
                 </p>
 
+                <div class="about-features">
+                    <div class="about-feature-box animation-box anim-normal anim-delay-none" data-animation="fade-up">
+                        <i class="feature-icon fa-regular fa-house"></i>
+                        <h3 class="feature-name font-xs">Convenient Shoe Care</h3>
+                    </div>
+
+                    <div class="about-feature-box animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                        <i class="feature-icon fa-solid fa-leaf"></i>
+                        <h3 class="feature-name font-xs">Gentle Cleaning</h3>
+                    </div>
+                </div>
+
+                <div class="about-progress">
+                    <div class="about-skill animation-box anim-normal anim-delay-md" data-animation="fade-in">
+                        <div class="skill-header">
+                            <span class="skill-name">Professional Cleaning</span>
+                            <span class="skill-percent">35%</span>
+                        </div>
+
+                        <div class="skill-progress">
+                            <div class="progress-bar anim-slow anim-delay-sm" data-animation="progress" data-percent="92"></div>
+                        </div>
+                    </div>
+
+                    <div class="about-skill animation-box anim-normal anim-delay-md" data-animation="fade-in">
+                        <div class="skill-header">
+                            <span class="skill-name">Customer Satisfaction</span>
+                            <span class="skill-percent">35%</span>
+                        </div>
+
+                        <div class="skill-progress">
+                            <div class="progress-bar anim-slow anim-delay-sm" data-animation="progress" data-percent="97"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
-
-
-            <!-- IMPORTANT:
-                 Existing Django POST functionality preserved
-            -->
-
-            <form method="POST"
-                  action="{% url 'index' %}"
-                  class="sl-track-form">
-
-                {% csrf_token %}
-
-
-                {% if error %}
-
-                <div class="sl-track-error">
-
-                    {{ error }}
-
-                </div>
-
-                {% endif %}
-
-
-                <div class="sl-form-group">
-
-                    <label for="order_id">
-                        Order ID
-                    </label>
-
-                    <input type="text"
-                           id="order_id"
-                           name="order_id"
-                           placeholder="Enter Order ID"
-                           value="{{ request.POST.order_id|default:'' }}"
-                           autocomplete="off"
-                           required>
-
-                </div>
-
-
-                <div class="sl-form-group">
-
-                    <label for="phone">
-                        Mobile Number
-                    </label>
-
-                    <input type="text"
-                           id="phone"
-                           name="phone"
-                           placeholder="Enter Mobile Number"
-                           value="{{ request.POST.phone|default:'' }}"
-                           autocomplete="tel"
-                           required>
-
-                </div>
-
-
-                <button type="submit"
-                        class="sl-track-submit">
-
-                    Track Order
-
-                    <i class="fa-solid fa-arrow-right"></i>
-
-                </button>
-
-            </form>
-
-
         </div>
-
     </div>
-
 </section>
 
-
-<!-- =====================================================
-     FAQ
-====================================================== -->
-
-<section class="sl-section sl-faq-section">
-
-    <div class="sl-container sl-faq-grid">
-
-
-        <div class="sl-faq-image">
-
-            <img src="{% static 'admin/images/shoe_faq.jpg' %}"
-                 alt="Shoe cleaning care">
-
-        </div>
-
-
-        <div class="sl-faq-content">
-
-            <div class="sl-section-label">
-
-                <span></span>
-
-                FAQ
-
-            </div>
-
-
-            <h2>
-                Frequently Asked Questions
-            </h2>
-
-
-            <div class="sl-faq-list">
-
-
-                <!-- FAQ 1 -->
-
-                <div class="sl-faq-item active">
-
-                    <button type="button"
-                            class="sl-faq-question"
-                            aria-expanded="true">
-
-                        <span>
-                            How long does shoe cleaning take?
-                        </span>
-
-                        <i class="fa-solid fa-plus"></i>
-
-                    </button>
-
-                    <div class="sl-faq-answer">
-
-                        <p>
-                            Cleaning time depends on the shoe type,
-                            material and service selected. Our team
-                            checks the shoes before processing.
-                        </p>
-
-                    </div>
-
+           <!-- Why Choose Us Section -->
+<section class="section why-choose-us-section" id="why-choose-us">
+    <div class="why__page-layout">
+        <div class="why-home">
+            <div class="why-banner">
+                <div class="why-heading-container">
+                    <h2 class="why-heading animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                        "Give Your Favourite Shoes the Care They Truly Deserve."
+                    </h2>
                 </div>
 
-
-                <!-- FAQ 2 -->
-
-                <div class="sl-faq-item">
-
-                    <button type="button"
-                            class="sl-faq-question"
-                            aria-expanded="false">
-
-                        <span>
-                            Can you clean all types of shoes?
-                        </span>
-
-                        <i class="fa-solid fa-plus"></i>
-
-                    </button>
-
-                    <div class="sl-faq-answer">
-
-                        <p>
-                            We handle different footwear types
-                            using cleaning methods appropriate
-                            for the material.
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <!-- FAQ 3 -->
-
-                <div class="sl-faq-item">
-
-                    <button type="button"
-                            class="sl-faq-question"
-                            aria-expanded="false">
-
-                        <span>
-                            How can I track my order?
-                        </span>
-
-                        <i class="fa-solid fa-plus"></i>
-
-                    </button>
-
-                    <div class="sl-faq-answer">
-
-                        <p>
-                            Use the Track Order section and enter
-                            your order ID and registered mobile number.
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <!-- FAQ 4 -->
-
-                <div class="sl-faq-item">
-
-                    <button type="button"
-                            class="sl-faq-question"
-                            aria-expanded="false">
-
-                        <span>
-                            How should I prepare my shoes?
-                        </span>
-
-                        <i class="fa-solid fa-plus"></i>
-
-                    </button>
-
-                    <div class="sl-faq-answer">
-
-                        <p>
-                            Remove personal items from the shoes
-                            before handing them over for cleaning.
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- =====================================================
-     SHOE CARE / BLOG
-====================================================== -->
-
-<section class="sl-section sl-blog-section">
-
-    <div class="sl-container">
-
-
-        <div class="sl-section-heading">
-
-            <div class="sl-section-label center">
-
-                <span></span>
-
-                SHOE CARE
-
-                <span></span>
-
-            </div>
-
-            <h2>
-                Tips For Better Shoe Care
-            </h2>
-
-        </div>
-
-
-        <div class="sl-blog-grid">
-
-
-            <!-- BLOG 1 -->
-
-            <article class="sl-blog-card">
-
-                <img src="{% static 'admin/images/shoe_blog_1.jpg' %}"
-                     alt="Sneaker care tips">
-
-                <div class="sl-blog-content">
-
-                    <span>
-                        Shoe Care
-                    </span>
-
-                    <h3>
-                        Keep Your Sneakers Fresh
-                    </h3>
-
-                    <p>
-                        Simple habits can help extend
-                        the life of your favourite sneakers.
-                    </p>
-
-                </div>
-
-            </article>
-
-
-            <!-- BLOG 2 -->
-
-            <article class="sl-blog-card">
-
-                <img src="{% static 'admin/images/shoe_blog_2.jpg' %}"
-                     alt="Shoe cleaning tips">
-
-                <div class="sl-blog-content">
-
-                    <span>
-                        Cleaning
-                    </span>
-
-                    <h3>
-                        Why Professional Cleaning Matters
-                    </h3>
-
-                    <p>
-                        Proper cleaning helps protect the
-                        appearance and condition of footwear.
-                    </p>
-
-                </div>
-
-            </article>
-
-
-            <!-- BLOG 3 -->
-
-            <article class="sl-blog-card">
-
-                <img src="{% static 'admin/images/shoe_blog_3.jpg' %}"
-                     alt="Shoe maintenance">
-
-                <div class="sl-blog-content">
-
-                    <span>
-                        Maintenance
-                    </span>
-
-                    <h3>
-                        Take Better Care Of Your Shoes
-                    </h3>
-
-                    <p>
-                        Regular care keeps footwear looking
-                        cleaner and feeling better.
-                    </p>
-
-                </div>
-
-            </article>
-
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- =====================================================
-     CTA
-====================================================== -->
-
-<section class="sl-cta-section">
-
-    <div class="sl-container">
-
-        <div class="sl-cta-box">
-
-
-            <div>
-
-                <div class="sl-section-label light">
-
-                    <span></span>
-
-                    KLINXIE SHOE CARE
-
-                </div>
-
-                <h2>
-                    Give Your Shoes The Care They Deserve.
+                <h2 class="founder-name font-xxs animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                    - KLINXIE Shoe Laundry
                 </h2>
 
-                <p>
-                    Professional cleaning. Careful treatment.
-                    Fresh results.
-                </p>
+                <div class="spacer-2"></div>
 
+                <div class="more-info">
+                    <a href="{% url 'about_us' %}" class="more-button animation-box anim-normal anim-delay-md" data-animation="fade-up">More About Us</a>
+                    <div class="animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                        <a href="{% url 'contact_us' %}" class="service-button service-button-inverse">
+                            Get Service
+                            <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
             </div>
 
+            <div class="why-bottom">
+                <div class="section-marker animation-box anim-fast anim-delay-none" data-animation="fade-right">
+                    <i class="section-icon fa-solid fa-shoe-prints"></i>
+                    <span class="section-name font-xs">Why Choose Us</span>
+                </div>
 
-            <div class="sl-cta-buttons">
+                <div class="divider"></div>
 
-                <a href="#track-order"
-                   class="sl-btn sl-btn-green">
-
-                    Track Order
-
-                    <i class="fa-solid fa-arrow-right"></i>
-
-                </a>
-
-
-                <a href="{% url 'contact_us' %}"
-                   class="sl-btn sl-btn-white">
-
-                    Contact Us
-
-                </a>
-
+                <div class="about-benefits">
+                    <div class="benefit-item animation-box anim-normal anim-delay-none" data-animation="fade-right">
+                        <i class="benefit-icon fa-solid fa-circle-check"></i>
+                        <span class="benefit-name font-sm">Quality Cleaning</span>
+                    </div>
+                    <div class="benefit-item animation-box anim-normal anim-delay-sm" data-animation="fade-right">
+                        <i class="benefit-icon fa-solid fa-circle-check"></i>
+                        <span class="benefit-name font-sm">Expert Shoe Care</span>
+                    </div>
+                    <div class="benefit-item animation-box anim-normal anim-delay-md" data-animation="fade-right">
+                        <i class="benefit-icon fa-solid fa-circle-check"></i>
+                        <span class="benefit-name font-sm">Affordable Pricing</span>
+                    </div>
+                </div>
             </div>
-
-
         </div>
-
     </div>
-
 </section>
 
+            <!-- Testimonial Section -->
+            <section class="section testimonial-section" id="testimonial">
+                <div class="page-container testimonial__page-layout">
+                    <div class="testimonial-home">
+                        <div class="testimonial-comment">
+                            <div class="testimonial-left">
+                                <div class="testimonial-left-img-image">
+                                    <img src="{% static 'landing/images/04.png' %}" alt="testimonial-img" class="testimonial-left-img">
+                                </div>
+                                <div class="section-marker animation-box anim-normal anim-delay-sm" data-animation="fade-left">
+                                    <i class="section-icon fa-solid fa-truck-fast"></i>
+                                    <span class="section-name font-xs">Testimonial</span>
+                                </div>
 
-<!-- =====================================================
-     FOOTER
-====================================================== -->
+                                <h2 class="testimonial-heading animation-box anim-normal anim-delay-md" data-animation="fade-left">
+                                    Real Experiences with KLINXIE Shoe Laundry
+                                </h2>
+                            </div>
 
-<footer class="sl-footer">
+                            <div class="testimonial-right">
+                                <div class="comment-user-card animation-box anim-normal anim-delay-md" data-animation="fade-right">
+                                    <div class="comment-profil">
+                                        <img src="{% static 'landing/images/p1.jpg' %}" alt="user-profil" class="user-profil">
+                                        <i class="double-quote-icon fa-solid fa-quote-left"></i>
+                                    </div>
+                                    <div class="comment-rating">★★★★★</div>
 
-    <div class="sl-container">
+                                    <p class="comment-review font-xs">
+                                        “Excellent shoe cleaning service! My sneakers look fresh and almost new again.”
+                                    </p>
+
+                                    <div class="comment-identity">
+                                        <strong class="username">Witri Widya</strong>
+                                        <p class="user-description">Designation</p>
+                                    </div>
+                                </div>
+
+                                <div class="comment-user-card animation-box anim-normal anim-delay-md" data-animation="fade-right">
+                                    <div class="comment-profil">
+                                        <img src="{% static 'landing/images/p2.jpg' %}" alt="user-profil" class="user-profil">
+                                        <i class="double-quote-icon fa-solid fa-quote-left"></i>
+                                    </div>
+                                    <div class="comment-rating">★★★★★</div>
+
+                                    <p class="comment-review font-xs">
+                                        “Great service and attention to detail. My shoes were cleaned perfectly and delivered fresh.”
+                                    </p>
+
+                                    <div class="comment-identity">
+                                        <strong class="username">Ningsih Egi</strong>
+                                        <p class="user-description">Designation</p>
+                                    </div>
+                                </div>
+
+                                <div class="comment-user-card animation-box anim-normal anim-delay-md" data-animation="fade-right">
+                                    <div class="comment-profil">
+                                        <img src="{% static 'landing/images/p1.jpg' %}" alt="user-profil" class="user-profil">
+                                        <i class="double-quote-icon fa-solid fa-quote-left"></i>
+                                    </div>
+                                    <div class="comment-rating">★★★★★</div>
+
+                                    <p class="comment-review font-xs">
+                                        “Professional shoe care with amazing results. Highly satisfied with the cleaning quality.”
+                                    </p>
+
+                                    <div class="comment-identity">
+                                        <strong class="username">Sintia Dewi</strong>
+                                        <p class="user-description">Designation</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="testimonial-bottom animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                            <div class="bottom-statistic">
+                                   <h2 class="stat-description font-sm">
+            <span class="shadow-number-stat">
+                {{ stats.total_stores }}
+            </span>
+            Stores
+        </h2>
+                            </div>
+
+                            <div class="bottom-statistic">
+                                   <h2 class="stat-description font-sm">
+            <span class="shadow-number-stat">
+                {{ stats.total_service_centres }}
+            </span>
+            Service Centres
+        </h2>
+                            </div>
+
+                            <div class="bottom-statistic">
+                                        <h2 class="stat-description font-sm">
+            <span class="shadow-number-stat">
+                {{ stats.total_orders }}
+            </span>
+            Orders
+        </h2>
+                            </div>
+
+                            <div class="bottom-statistic">
+                                 <h2 class="stat-description font-sm">
+            <span class="shadow-number-stat">
+                {{ stats.total_customers }}
+            </span>
+            Customers
+        </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
 
-        <div class="sl-footer-grid">
 
 
-            <!-- BRAND -->
 
-            <div class="sl-footer-brand">
+<!-- Pricing Section -->
+<section class="section pricing-section" id="pricing">
+    <div class="pricing__page-layout">
+        <div class="pricing-home">
+            <div class="pricing-top">
+                <div class="pricing-left">
+                    <div class="section-marker animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                        <i class="section-icon icon-bg-white fa-solid fa-shoe-prints"></i>
+                        <span class="section-name font-xs">Our Services</span>
+                    </div>
+                </div>
 
-                <a href="{% url 'index' %}"
-                   class="sl-footer-logo">
+                <div class="pricing-right">
+                    <h2 class="pricing-heading animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                        Professional Shoe Care Services
+                    </h2>
+                    <p class="pricing-description animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                        Discover our professional shoe cleaning, washing and restoration
+                        services to keep your favourite footwear fresh and looking its best.
+                    </p>
+                </div>
+            </div>
 
-                    <img src="{% static 'admin/images/KLINXIE-logo.png' %}"
-                         alt="KLINXIE">
+            <div class="pricing-card-container">
 
-                </a>
+                <div class="pricing-image">
+                    <img src="{% static 'landing/images/08.png' %}" alt="Shoe Cleaning Services" class="pricing-banner">
+                </div>
 
+                <!-- Card 1: Shoe Cleaning -->
+                <div class="pricing-card animation-box anim-medium anim-delay-sm" data-animation="fade-left">
 
-                <p>
-                    Professional shoe laundry and care
-                    services focused on clean, fresh and
-                    well-maintained footwear.
-                </p>
+                    <div class="pricing-card-header">
+                        <i class="pricing-icon fa-solid fa-shoe-prints"></i>
+                        <h3 class="pricing-title">Shoe Cleaning – Service</h3>
+                    </div>
 
+                    <p class="pricing-text">
+                        Professional shoe cleaning to remove dirt, stains and everyday buildup.
+                    </p>
 
-                <div class="sl-footer-social">
+                    <ul class="pricing-feature-list">
+                        <li class="pricing-feature">
+                            <i class="font-xm fa-solid fa-circle-check"></i>
+                            <span class="font-xs">Deep Sole Cleaning</span>
+                        </li>
 
-                    <a href="#"
-                       aria-label="Facebook">
+                        <li class="pricing-feature">
+                            <i class="font-xm fa-solid fa-circle-check"></i>
+                            <span class="font-xs">Upper Surface Cleaning</span>
+                        </li>
 
-                        <i class="fa-brands fa-facebook-f"></i>
+                        <li class="pricing-feature">
+                            <i class="font-xm fa-solid fa-circle-check"></i>
+                            <span class="font-xs">Fresh &amp; Clean Finish</span>
+                        </li>
+                    </ul>
 
+                    <a href="{% url 'contact_us' %}" class="service-button">
+                        Get Service
+                        <i class="icon-button fa-solid fa-circle-arrow-right"></i>
                     </a>
+                </div>
 
-                    <a href="#"
-                       aria-label="Instagram">
 
-                        <i class="fa-brands fa-instagram"></i>
+                <!-- Card 2: Shoe Washing -->
+                <div class="pricing-card animation-box anim-normal anim-delay-md" data-animation="fade-left">
 
+                    <div class="pricing-card-header">
+                        <i class="pricing-icon fa-solid fa-soap"></i>
+                        <h3 class="pricing-title">Shoe Washing – Service</h3>
+                    </div>
+
+                    <p class="pricing-text">
+                        Complete shoe washing with careful handling and hygienic drying.
+                    </p>
+
+                    <ul class="pricing-feature-list">
+                        <li class="pricing-feature">
+                            <i class="font-xm fa-solid fa-circle-check"></i>
+                            <span class="font-xs">Complete Shoe Washing</span>
+                        </li>
+
+                        <li class="pricing-feature">
+                            <i class="font-xm fa-solid fa-circle-check"></i>
+                            <span class="font-xs">Lace &amp; Insole Cleaning</span>
+                        </li>
+
+                        <li class="pricing-feature">
+                            <i class="font-xm fa-solid fa-circle-check"></i>
+                            <span class="font-xs">Hygienic Drying</span>
+                        </li>
+                    </ul>
+
+                    <a href="{% url 'contact_us' %}" class="service-button">
+                        Get Service
+                        <i class="icon-button fa-solid fa-circle-arrow-right"></i>
                     </a>
+                </div>
 
-                    <a href="#"
-                       aria-label="WhatsApp">
 
-                        <i class="fa-brands fa-whatsapp"></i>
+                <!-- Card 3: Shoe Restoration -->
+                <div class="pricing-card animation-box anim-slow anim-delay-lg" data-animation="fade-left">
 
+                    <div class="pricing-card-header">
+                        <i class="pricing-icon fa-solid fa-wand-magic-sparkles"></i>
+                        <h3 class="pricing-title">Shoe Restoration – Service</h3>
+                    </div>
+
+                    <p class="pricing-text">
+                        Bring back the original look of your footwear with premium restoration care.
+                    </p>
+
+                    <ul class="pricing-feature-list">
+                        <li class="pricing-feature">
+                            <i class="font-xm fa-solid fa-circle-check"></i>
+                            <span class="font-xs">Shoe Whitening</span>
+                        </li>
+
+                        <li class="pricing-feature">
+                            <i class="font-xm fa-solid fa-circle-check"></i>
+                            <span class="font-xs">Colour &amp; Surface Care</span>
+                        </li>
+
+                        <li class="pricing-feature">
+                            <i class="font-xm fa-solid fa-circle-check"></i>
+                            <span class="font-xs">Premium Finishing</span>
+                        </li>
+                    </ul>
+
+                    <a href="{% url 'contact_us' %}" class="service-button">
+                        Get Service
+                        <i class="icon-button fa-solid fa-circle-arrow-right"></i>
                     </a>
-
                 </div>
 
             </div>
-
-
-            <!-- QUICK LINKS -->
-
-            <div class="sl-footer-column">
-
-                <h3>
-                    Quick Links
-                </h3>
-
-                <a href="{% url 'index' %}">
-                    Home
-                </a>
-
-                <a href="{% url 'about_us' %}">
-                    About Us
-                </a>
-
-                <a href="{% url 'support' %}">
-                    Support
-                </a>
-
-                <a href="{% url 'contact_us' %}">
-                    Contact Us
-                </a>
-
-            </div>
-
-
-            <!-- SERVICES -->
-
-            <div class="sl-footer-column">
-
-                <h3>
-                    Services
-                </h3>
-
-                <a href="#services">
-                    Sneaker Cleaning
-                </a>
-
-                <a href="#services">
-                    Shoe Washing
-                </a>
-
-                <a href="#services">
-                    Shoe Restoration
-                </a>
-
-                <a href="#services">
-                    Premium Finishing
-                </a>
-
-            </div>
-
-
-            <!-- POLICIES -->
-
-            <div class="sl-footer-column">
-
-                <h3>
-                    Policies
-                </h3>
-
-                <a href="{% url 'terms_and_conditions' %}">
-                    Terms & Conditions
-                </a>
-
-                <a href="{% url 'privacy_policy' %}">
-                    Privacy Policy
-                </a>
-
-                <a href="{% url 'shipping_policy' %}">
-                    Shipping Policy
-                </a>
-
-                <a href="{% url 'return_refund_policy' %}">
-                    Return & Refund
-                </a>
-
-            </div>
-
-
         </div>
-
-
-        <div class="sl-footer-bottom">
-
-            <p>
-                © {% now "Y" %} KLINXIE. All Rights Reserved.
-            </p>
-
-           
-
-        </div>
-
-
     </div>
+</section>
 
-</footer>
+            
 
+            <!-- Contact Section
+            <section class="section contact-section">
+                <div class="contact__page-layout">
+                    <div class="contact-home">
+                        <div class="contact-banner">
+                            <div class="contact-info">
+                                <h2 class="contact-info-title font-md animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                                    Contact KLINXIE :
+                                </h2>
 
-<!-- =====================================================
-     JAVASCRIPT
-====================================================== -->
+                                <div class="contact-info-list">
+                                    <div class="contact-info-item animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                                        <i class="contact-info-icon fa-solid fa-phone"></i>
+                                        <span class="contact-info-text font-sm">+(628) 676 - 666</span>
+                                    </div>
 
-<script src="{% static 'sc/js/jquery-3.7.1.min.js' %}"></script>
+                                    <div class="contact-info-item animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                                        <i class="contact-info-icon fa-solid fa-envelope"></i>
+                                        <span class="contact-info-text font-sm">adl.support.mail.com</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
-<script src="{% static 'sc/js/bootstrap.min.js' %}"></script>
+                        <div class="spacer-2"></div>
 
-<script src="{% static 'sc/js/shoe_laundry_landing.js' %}"></script>
+                        <div class="contact-form-container">
+                            <div class="contact-form-header">
+                                <div class="section-marker animation-box anim-normal anim-delay-none" data-animation="fade-left">
+                                    <i class="section-icon icon-bg-white fa-solid fa-truck-fast"></i>
+                                    <span class="section-name font-xs">Contact us</span>
+                                </div>
+                                <h2 class="contact-heading animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                                    Go Clean with Us — Get Order Now
+                                </h2>
+                            </div>
+
+                            <div class="alert success success-message hidden">
+                                <span class="check-icon"><i class="fa-solid fa-2xl fa-check"></i></span>
+                                <p>Thank you! Form submitted successfully.</p>
+                            </div>
+                            <div class="alert error error-message hidden">
+                                <span class="cross-icon"><i class="fa-solid fa-2xl fa-xmark"></i></span>
+                                <p>Oops! Form submission failed. Please try again.</p>
+                            </div>
+
+                            <form action="#" class="contact-form" id="contact-form">
+                                <input type="text" name="name" class="contact-input" placeholder="Type Your Name ..." required="">
+                                <input type="email" name="email" class="contact-input" placeholder="Type Your Mail..." required="">
+                                <select name="service" class="contact-select" required>
+                                    <option value="" disabled selected>
+                                        Select Your Service
+                                    </option>
+
+                                    {% for service in services %}
+                                        <option value="{{ service.id }}">
+                                            {{ service.get_service_name_display }}
+                                            - {{ service.category.category_name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="contact-button">Send Messages</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section> -->
+        </main>
 <script>
-function toggleLandingMenu(event) {
+    function closeTrackError() {
+        const errorBox = document.getElementById('trackOrderError');
 
-    if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-
-    const menu = document.getElementById("slMobileMenu");
-    const button = document.getElementById("slMenuButton");
-    const icon = document.getElementById("slMenuIcon");
-
-    if (!menu || !button) {
-        return;
-    }
-
-    const isOpen = menu.getAttribute("data-open") === "true";
-
-    if (isOpen) {
-
-        menu.setAttribute("data-open", "false");
-
-        menu.style.setProperty(
-            "display",
-            "none",
-            "important"
-        );
-
-        button.setAttribute("aria-expanded", "false");
-
-        if (icon) {
-            icon.classList.remove("fa-xmark");
-            icon.classList.add("fa-bars");
+        if (errorBox) {
+            errorBox.remove();
         }
-
-        document.body.style.overflow = "";
-
-    } else {
-
-        menu.setAttribute("data-open", "true");
-
-        menu.style.setProperty(
-            "display",
-            "block",
-            "important"
-        );
-
-        button.setAttribute("aria-expanded", "true");
-
-        if (icon) {
-            icon.classList.remove("fa-bars");
-            icon.classList.add("fa-xmark");
-        }
-
-        document.body.style.overflow = "hidden";
-    }
-}
-
-
-/* Close menu when a menu link is clicked */
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const menu = document.getElementById("slMobileMenu");
-
-    if (!menu) {
-        return;
     }
 
-    menu.querySelectorAll("a").forEach(function (link) {
+    // Phone number change cheyyumbol old error hide aakum
+    const phoneInput = document.querySelector(
+        'input[name="phone"]'
+    );
 
-        link.addEventListener("click", function () {
+    const orderInput = document.querySelector(
+        'input[name="order_id"]'
+    );
 
-            menu.setAttribute("data-open", "false");
+    if (phoneInput) {
+        phoneInput.addEventListener('input', closeTrackError);
+    }
 
-            menu.style.setProperty(
-                "display",
-                "none",
-                "important"
-            );
-
-            document.body.style.overflow = "";
-
-            const button =
-                document.getElementById("slMenuButton");
-
-            const icon =
-                document.getElementById("slMenuIcon");
-
-            if (button) {
-                button.setAttribute(
-                    "aria-expanded",
-                    "false"
-                );
-            }
-
-            if (icon) {
-                icon.classList.remove("fa-xmark");
-                icon.classList.add("fa-bars");
-            }
-
-        });
-
-    });
-
-});
+    if (orderInput) {
+        orderInput.addEventListener('input', closeTrackError);
+    }
 </script>
 
-</body>
-
-</html>
+{% endblock %}

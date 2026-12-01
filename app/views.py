@@ -1088,143 +1088,151 @@ def authorize_order_session(request, order):
 
 # ── 1. INDEX / TRACK ORDER ────────────────────────────────────────────────────
 
+
 def index(request):
-    error = None
-    order_id_val = ''
-    phone_val = ''
+    error = request.session.pop('track_order_error', None)
+    order_id_val = request.session.pop('track_order_id', '')
+    phone_val = request.session.pop('track_phone', '')
 
-    # =========================================================
     # HOMEPAGE STATS
-    # =========================================================
-
     stats = {
+        'total_stores': Store_db.objects.filter(
+            status='active',
+            is_active=True
+        ).count(),
+
+        'total_service_centres': ServiceCentre_db.objects.filter(
+            status='active',
+            is_active=True
+        ).count(),
+
         'total_orders': ServiceOrder_db.objects.count(),
 
-        'on_time_pct': '98%',
-
-        'happy_customers': Customer_db.objects.count(),
-
-        'total_services': ServiceOrder_db.objects.filter(
-            order_status='Delivered'
-        ).count(),
+        'total_customers': Customer_db.objects.count(),
     }
 
-    # =========================================================
     # CUSTOMER REVIEWS
-    # Only Admin-approved active reviews will be displayed
-    # Latest 3 reviews
-    # =========================================================
-
     reviews = ServiceOrderReview_db.objects.filter(
         status='active'
     ).select_related(
         'customer',
         'order'
-    ).order_by(
-        '-created_at'
-    )[:3]
+    ).order_by('-created_at')[:3]
 
-    # =========================================================
     # TRACK ORDER
-    # =========================================================
-
     if request.method == 'POST':
 
-        order_id_val = request.POST.get(
-            'order_id',
-            ''
-        ).strip()
+        order_id_val = request.POST.get('order_id', '').strip()
+        phone_val = request.POST.get('phone', '').strip()
 
-        phone_val = request.POST.get(
-            'phone',
-            ''
-        ).strip()
+        # Phone number is compulsory
+        phone_digits = ''.join(
+            char for char in phone_val if char.isdigit()
+        )
 
-        # -----------------------------------------------------
-        # Validate required fields
-        # -----------------------------------------------------
+        if not phone_digits:
+            error = 'Please enter your Mobile Number.'
 
-        if not order_id_val or not phone_val:
-
-            error = (
-                'Please enter both Order ID and Mobile Number.'
-            )
+        elif len(phone_digits) < 10 or len(phone_digits) > 12:
+            error = 'Please enter a valid Mobile Number.'
 
         else:
+            # Support both 10-digit and +91 formats
+            phone_number = phone_digits[-10:]
 
-            # -------------------------------------------------
-            # Find order
-            # -------------------------------------------------
+            phone_variations = [
+                phone_number,
+                '+91' + phone_number,
+                '91' + phone_number,
+            ]
 
-            order = ServiceOrder_db.objects.filter(
-                order_id__iexact=order_id_val
-            ).first()
+            # CASE 1: Order ID + Phone Number
+            if order_id_val:
 
-            # -------------------------------------------------
-            # Order not found
-            # -------------------------------------------------
+                order = ServiceOrder_db.objects.filter(
+                    order_id__iexact=order_id_val,
+                    customer__phone__in=phone_variations
+                ).first()
 
-            if not order:
+                if order:
+                    authorize_order_session(request, order)
 
-                error = (
-                    f'No order found with ID '
-                    f'"{order_id_val}". '
-                    f'Please check and try again.'
-                )
-
-            # -------------------------------------------------
-            # Verify customer phone number
-            # -------------------------------------------------
-
-            elif not order.customer or order.customer.phone not in [
-
-                phone_val,
-
-                phone_val.replace(
-                    '+91',
-                    ''
-                ).strip(),
-
-                '+91' + phone_val.strip(),
-
-            ]:
+                    return redirect(
+                        'order_detail',
+                        order_id=order.order_id
+                    )
 
                 error = (
-                    'Mobile number does not match '
-                    'this order. Please try again.'
+                    'Order ID and Mobile Number do not match. '
+                    'Please check and try again.'
                 )
 
-            # -------------------------------------------------
-            # Valid order
-            # -------------------------------------------------
-
+            # CASE 2: Phone Number only
             else:
-                authorize_order_session(request, order)
-                
-                return redirect(
-                    'order_detail',
-                    order_id=order.order_id
-                )
 
-    # =========================================================
-    # RENDER HOMEPAGE
-    # =========================================================
+                orders = ServiceOrder_db.objects.filter(
+                    customer__phone__in=phone_variations
+                ).select_related(
+                    'customer',
+                    'store'
+                ).order_by('-id')
+
+                if orders.exists():
+
+                    # Authorize matching orders for this session
+                    for order in orders:
+                        authorize_order_session(request, order)
+
+                    # Store matching order IDs for the list page
+                    request.session['tracked_order_ids'] = list(
+                        orders.values_list('order_id', flat=True)
+                    )
+
+                    request.session.modified = True
+
+                    return redirect('order_list')
+
+                error = 'No orders found for this Mobile Number.'
 
     return render(
         request,
         'index.html',
         {
             'error': error,
-
             'order_id': order_id_val,
-
             'phone': phone_val,
-
             'stats': stats,
-
             'reviews': reviews,
         }
     )
+
+
+
+def order_list(request):
+
+    tracked_order_ids = request.session.get('tracked_order_ids', [])
+
+    if not tracked_order_ids:
+        return redirect('index')
+
+    orders = ServiceOrder_db.objects.filter(
+        order_id__in=tracked_order_ids
+    ).select_related(
+        'customer'
+    ).order_by('-created_at')
+
+    if not orders.exists():
+        request.session.pop('tracked_order_ids', None)
+        return redirect('index')
+
+    return render(
+        request,
+        'order_list.html',
+        {
+            'orders': orders,
+        }
+    )
+
 
 # ── 2. ORDER DETAIL ───────────────────────────────────────────────────────────
 
@@ -1897,3 +1905,8 @@ def contact_us(request):
         'form_error':   form_error,
         'form_data':    form_data,
     })
+def services(request):
+    return render(request, 'service.html')
+
+def page_404(request):
+    return render(request, '404_page.html')

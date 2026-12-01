@@ -2052,6 +2052,10 @@ def sc_order_detail(request, pk):
         note__startswith='SC_EXTRA_CHARGE:'
     ).order_by('-created_at')
 
+    extra_charges = ExtraCharge_db.objects.filter(
+        order=order
+    ).order_by('-created_at')
+
     # ==============================================================
     # UPLOADED STATUS VIDEOS
     # ==============================================================
@@ -2085,6 +2089,8 @@ def sc_order_detail(request, pk):
             'order_items': order_items,
             'scanner': scanner,
             'status_videos': status_videos,
+            'extra_charge_logs': extra_charge_logs,
+            'extra_charges': extra_charges,
 
             'status_logs': order.status_logs.order_by(
                 '-created_at'
