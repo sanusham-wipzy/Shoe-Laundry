@@ -1220,21 +1220,60 @@
                         </span>
                     </div>
                     {% if scanner.current_order_id == order.pk %}
-                    <div class="pt-2 border-top mt-3">
-                        <form method="POST"
-                              onsubmit="return confirm('Reset scanner tag {{ scanner.scanner_label }}?\n\nThe tag will be marked as Available for reuse.\nAll order data stays safely in the database.')">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="reset_scanner">
-                            <button type="submit" class="btn btn-outline-danger w-100 fw-semibold"
-                                    style="border-radius:8px; font-size:13px; padding:10px 0;">
-                                <i class="fa fa-rotate-left me-2"></i>Reset Scanner Tag
-                            </button>
-                        </form>
-                        <p class="text-muted mt-2 mb-0" style="font-size:11px; line-height:1.5;">
-                            Releases this tag for reuse on a new order.<br>
-                            Order data is kept safely in the database.
-                        </p>
-                    </div>
+<div class="pt-2 border-top mt-3">
+    <div class="row g-2">
+
+        <!-- Reset Button -->
+        <div class="col-6">
+            <form method="POST"
+                onsubmit="return confirm('Reset scanner tag {{ scanner.scanner_label }}?\n\nThe tag will be marked as Available for reuse.\nAll order data stays safely in the database.')">
+
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reset_scanner">
+
+                <button type="submit"
+                        class="btn btn-outline-danger w-100 fw-semibold"
+                        style="border-radius:8px; font-size:13px; padding:10px 0;">
+                    <i class="fa fa-rotate-left me-2"></i>Reset
+                </button>
+            </form>
+        </div>
+
+        <!-- Download and Print Buttons -->
+        <div class="col-6">
+            <div class="row g-2">
+
+                <!-- Download Icon -->
+                <div class="col-6">
+                    <a href="{% url 'sc_download_scanner_qr' scanner.id %}"
+                       class="btn btn-outline-primary w-100"
+                       title="Download QR Code"
+                       style="border-radius:8px; padding:10px 0;">
+                        <i class="fa fa-download"></i>
+                    </a>
+                </div>
+
+                <!-- Print Icon -->
+                <div class="col-6">
+<button type="button"
+        onclick="printScannerQR()"
+        class="btn btn-outline-success w-100"
+        title="Print QR Code"
+        style="border-radius:8px; padding:10px 0;">
+    <i class="fa fa-print"></i>
+</button>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <p class="text-muted mt-2 mb-0" style="font-size:11px; line-height:1.5;">
+        Releases this tag for reuse on a new order.<br>
+        Order data is kept safely in the database.
+    </p>
+</div>
                     {% else %}
                     <div class="pt-2 border-top mt-3">
                         <span class="badge bg-success rounded-pill px-3 py-2" style="font-size:11px;">
@@ -1784,6 +1823,79 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') scShiftLightbox(1);
     if (e.key === 'Escape')     scCloseLightbox();
 });
+
+function printScannerQR() {
+
+    const imageUrl = "{% url 'sc_download_scanner_qr' scanner.id %}?print=1";
+
+    const printWindow = window.open('', '_blank');
+
+    if (!printWindow) {
+        alert("Please allow pop-ups to print.");
+        return;
+    }
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Print QR Code</title>
+
+            <style>
+                @page {
+                    margin: 0;
+                }
+
+                html, body {
+                    margin: 0;
+                    padding: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: white;
+                }
+
+                body {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    padding: 5mm;
+                    box-sizing: border-box;
+                }
+
+                img {
+                    width: 100%;
+                    height: 100%;
+                    max-width: 100%;
+                    max-height: 100%;
+                    object-fit: contain;
+                    display: block;
+                }
+            </style>
+        </head>
+
+        <body>
+            <img id="qrImage" src="${imageUrl}" alt="Scanner QR Code">
+
+            <script>
+                const img = document.getElementById('qrImage');
+
+                img.onload = function() {
+                    window.print();
+                    window.close();
+                };
+
+                img.onerror = function() {
+                    alert('QR image loading failed.');
+                    window.close();
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+}
+
 </script>
 
 {% endblock %}

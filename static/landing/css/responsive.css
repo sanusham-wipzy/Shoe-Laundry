@@ -15,7 +15,7 @@
 
 /* --------------------------- Navbar Style --------------------------- */
 .header-container{
-    padding: 1em;
+    padding: 5px 1em !important;
 }
 
 .top-navbar, 
@@ -27,6 +27,8 @@
 
 .nv-logo{
     display: block;
+    width: 200px;
+    height: auto;
 }
 
 .nv-burger{

@@ -2144,6 +2144,169 @@ def sc_order_detail(request, pk):
         }
     )
 
+# -------QR image download -------
+import re
+import os
+from io import BytesIO
+from PIL import Image, ImageDraw, ImageFont
+@sc_login_required
+def sc_download_scanner_qr(request, scanner_id):
+    sc = get_sc(request)
+
+    if not sc:
+        return redirect('sc_login')
+
+    # Logged-in Service Centre-inu access ulla orders mathram
+    allowed_orders = ServiceOrder_db.objects.filter(
+        Q(store__in=_sc_stores(sc)) |
+        Q(collection_point__in=_sc_collection_points(sc))
+    )
+
+    scanner = get_object_or_404(
+        Scanner_db.objects.select_related('current_order').filter(
+            pk=scanner_id,
+            current_order__in=allowed_orders
+        )
+    )
+
+    if not scanner.qr_code:
+        messages.error(request, 'QR code image not found.')
+        return redirect('sc_order_detail', pk=scanner.current_order.pk)
+    # Print: Original QR image only
+    if request.GET.get('print') == '1':
+
+        import mimetypes
+
+        content_type, _ = mimetypes.guess_type(scanner.qr_code.name)
+
+        with scanner.qr_code.open('rb') as qr_file:
+            image_data = qr_file.read()
+
+        response = HttpResponse(
+            image_data,
+            content_type=content_type or 'image/png'
+        )
+
+        response['Content-Disposition'] = 'inline; filename="scanner_qr.png"'
+
+        return response
+    # Existing QR image open cheyyuka
+    with scanner.qr_code.open('rb') as qr_file:
+        qr_image = Image.open(qr_file).convert('RGB')
+
+    # Final image size
+    width, height = 600, 520
+
+    canvas = Image.new('RGB', (width, height), 'white')
+    draw = ImageDraw.Draw(canvas)
+
+    # Font loading
+    def get_font(size, bold=False):
+        font_paths = [
+            'C:/Windows/Fonts/arialbd.ttf' if bold else 'C:/Windows/Fonts/arial.ttf',
+            '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' if bold
+            else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+        ]
+
+        for path in font_paths:
+            if os.path.exists(path):
+                return ImageFont.truetype(path, size)
+
+        return ImageFont.load_default()
+
+    title_font = get_font(28, bold=True)
+    subtitle_font = get_font(18)
+    tag_font = get_font(30, bold=True)
+
+    # Main heading
+    title = "SCANNER QR CODE"
+    title_box = draw.textbbox((0, 0), title, font=title_font)
+    title_width = title_box[2] - title_box[0]
+
+    draw.text(
+        ((width - title_width) / 2, 28),
+        title,
+        fill='#263746',
+        font=title_font
+    )
+
+    # Subtitle
+    subtitle = "SCAN TO IDENTIFY"
+    subtitle_box = draw.textbbox((0, 0), subtitle, font=subtitle_font)
+    subtitle_width = subtitle_box[2] - subtitle_box[0]
+
+    draw.text(
+        ((width - subtitle_width) / 2, 88),
+        subtitle,
+        fill='#666666',
+        font=subtitle_font
+    )
+
+    # QR card
+    card_size = 296
+    card_x = (width - card_size) // 2
+    card_y = 130
+
+    draw.rounded_rectangle(
+        (
+            card_x,
+            card_y,
+            card_x + card_size,
+            card_y + card_size
+        ),
+        radius=24,
+        outline='#eeeeee',
+        width=2,
+        fill='white'
+    )
+
+    # Existing QR image resize
+    qr_size = 240
+    qr_image = qr_image.resize(
+        (qr_size, qr_size),
+        Image.Resampling.LANCZOS
+    )
+
+    qr_x = (width - qr_size) // 2
+    qr_y = card_y + (card_size - qr_size) // 2
+
+    canvas.paste(qr_image, (qr_x, qr_y))
+
+    # Scanner label
+    tag_text = scanner.scanner_label
+    tag_box = draw.textbbox((0, 0), tag_text, font=tag_font)
+    tag_width = tag_box[2] - tag_box[0]
+
+    draw.text(
+        ((width - tag_width) / 2, 455),
+        tag_text,
+        fill='#263746',
+        font=tag_font
+    )
+
+    # PNG output
+    image_buffer = BytesIO()
+    canvas.save(image_buffer, format='PNG')
+    image_buffer.seek(0)
+
+    # Filename = Order ID
+    order_id = re.sub(
+        r'[^A-Za-z0-9._-]',
+        '_',
+        str(scanner.current_order.order_id)
+    )
+
+    response = HttpResponse(
+        image_buffer.getvalue(),
+        content_type='image/png'
+    )
+
+    response['Content-Disposition'] = (
+        f'attachment; filename="{order_id}.png"'
+    )
+
+    return response
+
 # ─── Customers ────────────────────────────────────────────────────────────────
 
 @sc_login_required

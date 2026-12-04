@@ -1094,10 +1094,10 @@ main.css
     --decorative-font: "Poppins", sans-serif;
 
     /* 0.2.2 Color Variables */
-    --primary:  #2064A1;
+    --primary:  #262626;
     --secondary: #FFFFFF;
     --text: #6E766F;
-    --accent: #47945A;
+    --accent: #7bc146;
     --accent-2: #000000;
     --accent-3: #F7F9FA;
     --accent-4: #E3E3E3;
@@ -1279,19 +1279,19 @@ hr{
 }
 
 .section{
-    padding: 0 16px 16px 16px;
+    padding: 0 16px 0 16px;
 }
 
 /* --------------------------- 1.2 Reusable Style --------------------------- */
 .page-container{
-    padding: 96px 0;
-    max-width: 1280px;
+    padding: 96px 10px;
+    max-width: 1380px;
     margin: 0 auto;
 }
 .icon-logo {
-    width: 150px;
-    height: 70px;
-    object-fit: contain;
+    width: 270px;
+    height: 65px;
+    /* object-fit: contain; */
     display: block;
 }
 
@@ -1406,7 +1406,7 @@ hr{
 
 /* =========================== 2. Header Navbar Style =========================== */
 .header-container{
-    padding: 1em 12em;
+    padding: 1em 2em;
 }
 
 .top-navbar{
@@ -1968,7 +1968,7 @@ hr{
 /* =========================== 6.Why Choose Us Style =========================== */
 .why__page-layout{
     max-width: 1489px;
-    padding: 112px 0 64px;
+    /* padding: 112px 0 64px; */
     margin: 0 auto;
 }
 
@@ -2097,7 +2097,7 @@ hr{
 
 .testimonial-home{
     border-top: 1px solid var(--accent-5) ;
-    padding-top: 90px;
+    padding-top: 10px;
     display: flex;
     flex-direction: column;
     gap: 90px;
@@ -2206,7 +2206,7 @@ hr{
 /* =========================== 8.Service Pricing Style =========================== */
 .pricing-section{
     background-color: var(--accent);
-    padding: 96px 24px 24px;
+    padding: 64px 32px;
 }
 
 .pricing-home{
@@ -2609,7 +2609,7 @@ hr{
 .footer-home{
     margin: 0 auto;
     padding: 64px 0;
-    max-width: 1280px;
+    max-width: 1480px;
     display: flex;
     justify-content: space-between;
     gap: 40px;
@@ -2676,4 +2676,3 @@ hr{
     background-position: center;
     background-repeat: no-repeat;
 }
-
