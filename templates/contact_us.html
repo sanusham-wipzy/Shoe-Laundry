@@ -145,6 +145,109 @@
         </div>
     </section>
 
+<!-- Contact Section -->
+            <section class="section contact-section">
+                <div class="contact__page-layout">
+                    <div class="contact-home">
+                        <div class="contact-banner">
+                            <div class="contact-info">
+                                <h2
+                                    class="contact-info-title font-md animation-box anim-normal anim-delay-md"
+                                    data-animation="fade-up"
+                                >
+                                    More Information :
+                                </h2>
+
+                                <div class="contact-info-list">
+                                    <div
+                                        class="contact-info-item animation-box anim-normal anim-delay-md"
+                                        data-animation="fade-up"
+                                    >
+                                        <i class="contact-info-icon fa-solid fa-phone"></i>
+                                        <span class="contact-info-text font-sm">
+                                            <a href="tel:+919744488876">+91 9744488876</a>
+                                        </span>
+                                    </div>
+
+                                    <div
+                                        class="contact-info-item animation-box anim-normal anim-delay-md"
+                                        data-animation="fade-up"
+                                    >
+                                        <i class="contact-info-icon fa-solid fa-envelope"></i>
+                                        <span class="contact-info-text font-sm">
+                                            <a href="mailto:info@klinxie.com">info@klinxie.com</a>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="spacer-2"></div>
+
+                        <div class="contact-form-container">
+                            <div class="contact-form-header">
+                                <div
+                                    class="section-marker animation-box anim-normal anim-delay-none"
+                                    data-animation="fade-left"
+                                >
+                                    <i class="section-icon icon-bg-white fa-solid fa-truck-fast"></i>
+                                    <span class="section-name font-xs">Contact us</span>
+                                </div>
+                                <h2
+                                    class="contact-heading animation-box anim-normal anim-delay-md"
+                                    data-animation="fade-up"
+                                >
+                                    Go Clean with Us — Get Schedule Now
+                                </h2>
+                            </div>
+
+                            <div class="alert success success-message hidden">
+                                <span class="check-icon"><i class="fa-solid fa-2xl fa-check"></i></span>
+                                <p>Thank you! Form submitted successfully.</p>
+                            </div>
+                            <div class="alert error error-message hidden">
+                                <span class="cross-icon"><i class="fa-solid fa-2xl fa-xmark"></i></span>
+                                <p>Oops! Form submission failed. Please try again.</p>
+                            </div>
+
+                            <form action="#" class="contact-form" id="contact-form">
+                                <input
+                                    type="text"
+                                    name="name"
+                                    class="contact-input"
+                                    placeholder="Type Your Name ..."
+                                    required
+                                >
+                                <input
+                                    type="tel"
+                                    name="phone"
+                                    class="contact-input"
+                                    placeholder="Type Your Phone Number ..."
+                                    pattern="[0-9]{10}"
+                                    maxlength="10"
+                                    required
+                                >
+                                <input
+                                    type="email"
+                                    name="email"
+                                    class="contact-input"
+                                    placeholder="Type Your Mail..."
+                                    required
+                                >
+                                <!-- <select name="service" class="contact-select" required>
+                                    <option value="" disabled selected>Select Your Service</option>
+                                    <option value="service-1">Service 1</option>
+                                    <option value="service-2">Service 2</option>
+                                    <option value="service-3">Service 3</option>
+                                </select> -->
+                                <button type="submit" class="contact-button">Send Messages</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+{% comment %}
     <!-- Contact Section -->
     <section class="section contact-section">
         <div class="contact__page-layout">
@@ -282,7 +385,7 @@
             </div>
         </div>
     </section>
-
+{% endcomment %}
 </main>
 
 {% endblock %}
